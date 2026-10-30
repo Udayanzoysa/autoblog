@@ -1,0 +1,25 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+
+.env
+.env.local
+.env.*.local
+!.env.example
+
+storage/
+backups/
+
+# Portable PostgreSQL (binaries + data directory)
+.postgres/
+
+coverage/
+*.log
+npm-debug.log*
+
+.DS_Store
+Thumbs.db
+.idea/
+*.tsbuildinfo

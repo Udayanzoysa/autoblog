@@ -1,0 +1,283 @@
+# Module: Content Quality & Human-Like Generation
+
+## Status
+
+**Phase 2** — specified, not implemented. Applies to AI Agent output; manual posts follow the same public rendering rules.
+
+## Purpose
+
+Ensure AI-generated articles are **indistinguishable from high-quality human tech blogs** on the public site — in reading experience, HTML output, metadata, structured data, and crawlability. Google and other crawlers must receive the same signals as a professionally authored manual post.
+
+> **Internal vs public:** The database may store `source = AI_GENERATED` for admin auditing. This field is **never** exposed in public HTML, JSON-LD, RSS, sitemap, or public API responses.
+
+---
+
+## Quality Target
+
+| Metric | Target |
+|---|---|
+| Human-likeness | ≥ 95% quality score on internal humanization gate (configurable threshold) |
+| Public parity | 100% identical rendering pipeline to manual posts |
+| AI marker exposure | 0 — no public HTML/API/RSS markers revealing AI origin |
+| Duplicate/thin content | Blocked — each post must pass uniqueness check |
+| E-E-A-T alignment | Author persona, expertise category, original angle per post |
+
+---
+
+## Multi-Pass Generation Pipeline
+
+AI content passes through **four mandatory stages** before publish:
+
+```mermaid
+flowchart LR
+    A[1. Draft Generation] --> B[2. Humanization Pass]
+    B --> C[3. Quality Gate]
+    C --> D{Score ≥ threshold?}
+    D -->|No| E[Regenerate or Humanize Again]
+    E --> B
+    D -->|Yes| F[4. SEO Enrichment]
+    F --> G[Publish or Review Queue]
+```
+
+### Pass 1 — Draft Generation
+
+- LLM produces structured article from topic config + blueprint
+- Includes specific product names, version numbers, real-world examples
+- Unique angle per cluster post (no copy-paste structure across cluster)
+
+### Pass 2 — Humanization Pass
+
+Second LLM call (or same model, different system prompt) rewrites draft to:
+
+- Vary sentence length (short punchy lines mixed with longer explanatory ones)
+- Remove AI cliché phrases (see Banned Phrases below)
+- Add conversational transitions and occasional first-person expert voice
+- Insert rhetorical questions, parenthetical asides, and natural digressions
+- Replace generic statements with specific, verifiable details
+- Break predictable H2-H2-H2 template rhythm with varied section depth
+
+### Pass 3 — Quality Gate (Automated)
+
+Content must pass all checks before publish:
+
+| Check | Rule |
+|---|---|
+| Minimum word count | ≥ 800 words (configurable) |
+| Banned phrase scan | Zero matches from cliché blocklist |
+| Repetition score | < 15% n-gram overlap with other published posts |
+| Structure validity | Has H1, ≥ 2 H2 sections, conclusion |
+| Readability | Flesch reading ease within configured band |
+| Human-likeness score | ≥ configured threshold (default 95) |
+| Keyword stuffing | Primary keyword density < 2.5% |
+
+Failed gate → regenerate (max 3 attempts) or route to review queue.
+
+### Pass 4 — SEO Enrichment
+
+- Generate unique meta title (≤ 60 chars) and meta description (≤ 155 chars)
+- Auto-insert 2–4 internal links to related published/cluster posts
+- Assign featured image (from media library or configured default pool)
+- Set author to configured **blogger persona** (real name, not "AI" or "Bot")
+- Add JSON-LD `Article` schema identical to manual post format
+
+---
+
+## Banned AI Cliché Phrases
+
+Prompt templates and quality gate shall block or rewrite content containing phrases such as:
+
+```text
+"In today's digital landscape"
+"In conclusion"
+"It's important to note"
+"In this article, we will explore"
+"Delve into"
+"Unlock the power of"
+"Game-changer"
+"Revolutionize"
+"Seamlessly"
+"Leverage" (overused)
+"Comprehensive guide" (as empty opener)
+"Whether you're a beginner or expert"
+"Without further ado"
+```
+
+Admin can extend the blocklist via `/admin/ai/quality/blocklist`.
+
+---
+
+## Human Writing Style Parameters
+
+Configurable per topic template:
+
+| Parameter | Purpose | Example |
+|---|---|---|
+| `voiceStyle` | Writer persona | "Senior dev who builds home labs on weekends" |
+| `sentenceVariety` | Burstiness target | high |
+| `formalityLevel` | Tone | conversational-expert |
+| `opinionLevel` | Human perspective | include mild opinions and recommendations |
+| `exampleDensity` | Specificity | min 3 concrete examples per post |
+| `humorLevel` | Natural personality | light (optional) |
+| `firstPerson` | Voice | allowed ("I've tested...", "In my experience...") |
+
+---
+
+## Public Rendering Parity (Critical)
+
+AI and manual posts **must be identical** on the public site.
+
+### Must NOT appear in public output
+
+| Item | Reason |
+|---|---|
+| `source` field (`AI_GENERATED`) | Internal admin metadata only |
+| `data-ai-generated` HTML attributes | Crawler/human detection risk |
+| `<meta name="generator" content="AI">` | Exposes origin |
+| Schema.org `CreativeWork` AI flags | Non-standard exposure |
+| Different URL patterns | Breaks parity |
+| "Generated by AI" footer/disclaimer | Identifies automation |
+| Robots/noindex differences | SEO discrimination |
+
+### Must appear (same as manual posts)
+
+| Item | Detail |
+|---|---|
+| Author byline | Configured blogger persona name + optional bio link |
+| `article:author` OG tag | Person name |
+| JSON-LD `Article` | `author: { "@type": "Person", "name": "..." }` |
+| `datePublished` / `dateModified` | Natural timestamps with publish jitter |
+| Featured image | Real image URL (not placeholder) |
+| Category breadcrumbs | Same nav as manual posts |
+| Internal links | Natural anchor text to related posts |
+
+---
+
+## E-E-A-T Signals (Google Quality Alignment)
+
+Google evaluates **content quality**, not production method. The system shall maximize E-E-A-T signals:
+
+| Signal | Implementation |
+|---|---|
+| **Experience** | Prompts require hands-on testing language, specific tool versions, screenshots references |
+| **Expertise** | Author persona with bio page (`/author/{slug}`) |
+| **Authoritativeness** | Internal linking clusters, consistent category expertise |
+| **Trustworthiness** | Accurate claims, affiliate disclaimers where needed, no fabricated stats |
+
+### Author Persona System
+
+Each AI schedule/topic binds to a **blogger persona**:
+
+```json
+{
+  "displayName": "Alex Chen",
+  "slug": "alex-chen",
+  "bio": "Full-stack developer and hardware enthusiast...",
+  "expertiseCategories": ["software", "hardware"],
+  "avatarUrl": "/uploads/authors/alex-chen.jpg"
+}
+```
+
+Public site shows this persona as author — identical to a manual blogger account.
+
+---
+
+## Publish Timing Humanization
+
+Robotic exact-interval publishing is avoided:
+
+| Setting | Behaviour |
+|---|---|
+| `publishJitterMinutes` | Random ± 15–45 min offset from scheduled time |
+| `weekendSlowdown` | Optional reduced publish rate on weekends |
+| `minGapBetweenPosts` | Minimum 2 hours between consecutive publishes |
+| `invertedCycleDays` | Rest days between burst publish days |
+
+This prevents crawl patterns that look like automated spam bursts.
+
+---
+
+## Cluster Uniqueness Rules
+
+For 5+ cluster posts from one seed:
+
+- Each post has a **distinct title angle** (not "Part 1", "Part 2" templates)
+- No duplicate H2 section headings across cluster
+- Max 20% content similarity between cluster siblings
+- Cross-link naturally within cluster (like a human blog series)
+
+---
+
+## Optional: External Detection API
+
+Configurable integration (admin-enabled):
+
+| Provider | Purpose |
+|---|---|
+| Originality.ai API | Pre-publish AI probability check |
+| Copyleaks API | AI + plagiarism scan |
+
+If enabled, posts above AI probability threshold (default 30%) are rejected or sent to humanization pass again.
+
+Env: `AI_DETECTION_ENABLED`, `AI_DETECTION_THRESHOLD`, `ORIGINALITY_API_KEY`
+
+---
+
+## Backend Files (Planned)
+
+```text
+apps/api/src/ai-agent/quality/
+├── content-quality.module.ts
+├── content-quality.service.ts
+├── humanization.worker.ts          # Pass 2 rewrite
+├── quality-gate.service.ts           # Pass 3 checks
+├── seo-enrichment.service.ts       # Pass 4
+├── banned-phrase.scanner.ts
+├── similarity-checker.service.ts   # n-gram overlap vs published
+└── author-persona.service.ts
+```
+
+---
+
+## API Endpoints (Planned)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/admin/ai/quality/config` | Quality gate settings |
+| PUT | `/api/v1/admin/ai/quality/config` | Update thresholds |
+| GET | `/api/v1/admin/ai/quality/blocklist` | Banned phrases |
+| POST | `/api/v1/admin/ai/quality/blocklist` | Add phrase |
+| GET | `/api/v1/admin/ai/personas` | List author personas |
+| POST | `/api/v1/admin/ai/personas` | Create persona |
+| POST | `/api/v1/admin/ai/jobs/:id/rehumanize` | Re-run humanization pass |
+
+---
+
+## Business Rules
+
+- BR-AI-007: `source` and all AI metadata **never** exposed in public API or HTML
+- BR-AI-008: Content must pass quality gate before auto-publish
+- BR-AI-009: Banned cliché phrases blocked or rewritten
+- BR-AI-010: Publish times include random jitter
+- BR-AI-011: Every public AI post assigned a human author persona
+- BR-AI-012: Cluster posts must have < 20% similarity to siblings
+- BR-AI-013: Public JSON-LD schema identical for manual and AI posts
+
+---
+
+## Related Documents
+
+- [ai-agent.md](./ai-agent.md)
+- [seo.md](./seo.md)
+- [blog-posts.md](./blog-posts.md)
+- [../workflows/ai-auto-posting.md](../workflows/ai-auto-posting.md)
+- [../architecture/ai-architecture.md](../architecture/ai-architecture.md)
+
+## Acceptance Criteria
+
+- [ ] AI posts visually and structurally identical to manual posts on public site
+- [ ] No AI origin markers in HTML, meta, JSON-LD, RSS, or public API
+- [ ] Humanization pass removes banned cliché phrases
+- [ ] Quality gate blocks low-score content from auto-publish
+- [ ] Author persona displayed on all AI posts
+- [ ] Publish jitter applied to scheduled posts
+- [ ] Cluster posts pass uniqueness/similarity checks

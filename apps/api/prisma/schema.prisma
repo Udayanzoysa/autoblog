@@ -1,0 +1,275 @@
+// AutoBlog database schema
+// Docs: docs/database/schema-overview.md
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Connection URL lives in prisma.config.ts (Prisma 7 requirement)
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  BLOGGER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Distinguishes manually authored posts from Phase 2 AI Agent output.
+/// Never exposed through the public API (BR-AI-007).
+enum PostSource {
+  MANUAL
+  AI_GENERATED
+}
+
+enum AdSlot {
+  SIDEBAR
+  BANNER
+}
+
+enum BackupStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum ThemeMode {
+  DARK
+  LIGHT
+  SYSTEM
+}
+
+enum ButtonStyle {
+  SOLID
+  OUTLINE
+  SOFT
+}
+
+enum ButtonRadius {
+  SHARP
+  ROUNDED
+  PILL
+}
+
+enum RedirectEntityType {
+  POST
+  CATEGORY
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique @db.VarChar(255)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  name         String     @db.VarChar(255)
+  role         UserRole   @default(BLOGGER)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  posts      BlogPost[]
+  media      MediaAsset[]
+  backups    BackupLog[]
+  auditLogs  AuditLog[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model Category {
+  id              String   @id @default(uuid()) @db.Uuid
+  name            String   @db.VarChar(255)
+  slug            String   @unique @db.VarChar(255)
+  description     String?  @db.Text
+  metaTitle       String?  @map("meta_title") @db.VarChar(255)
+  metaDescription String?  @map("meta_description") @db.VarChar(500)
+  metaKeywords    Json     @default("[]") @map("meta_keywords")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  posts PostCategory[]
+
+  @@index([slug])
+  @@map("categories")
+}
+
+model BlogPost {
+  id              String     @id @default(uuid()) @db.Uuid
+  title           String     @db.VarChar(500)
+  slug            String     @unique @db.VarChar(500)
+  excerpt         String     @db.Text
+  content         String     @db.Text
+  status          PostStatus @default(DRAFT)
+  source          PostSource @default(MANUAL)
+  authorId        String     @map("author_id") @db.Uuid
+  featuredImageId String?    @map("featured_image_id") @db.Uuid
+  publishedAt     DateTime?  @map("published_at") @db.Timestamptz(6)
+  metaTitle       String?    @map("meta_title") @db.VarChar(255)
+  metaDescription String?    @map("meta_description") @db.VarChar(500)
+  metaKeywords    Json       @default("[]") @map("meta_keywords")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  featuredImage MediaAsset?    @relation(fields: [featuredImageId], references: [id], onDelete: SetNull)
+  categories    PostCategory[]
+
+  @@index([slug])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([authorId])
+  @@map("blog_posts")
+}
+
+model PostCategory {
+  postId     String @map("post_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  post     BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([postId, categoryId])
+  @@index([categoryId])
+  @@map("post_categories")
+}
+
+model MediaAsset {
+  id               String   @id @default(uuid()) @db.Uuid
+  originalFilename String   @map("original_filename") @db.VarChar(500)
+  storageKey       String   @map("storage_key") @db.VarChar(500)
+  mimeType         String   @map("mime_type") @db.VarChar(100)
+  sizeBytes        Int      @map("size_bytes")
+  url              String   @db.VarChar(1000)
+  uploadedById     String   @map("uploaded_by_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  uploadedBy   User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  featuredIn   BlogPost[]
+  logoFor      SiteSettings[] @relation("SiteLogo")
+  faviconFor   SiteSettings[] @relation("SiteFavicon")
+  ogImageFor   SiteSettings[] @relation("SiteOgImage")
+
+  @@index([uploadedById])
+  @@map("media_assets")
+}
+
+/// Singleton row (id fixed in seed/service). Public branding and theme.
+model SiteSettings {
+  id     String @id @default(uuid()) @db.Uuid
+  /// Always "default" — enforces a single settings row.
+  key    String @unique @default("default") @db.VarChar(32)
+
+  siteName  String  @map("site_name") @db.VarChar(255)
+  tagline   String  @db.VarChar(500)
+  logoMediaId    String? @map("logo_media_id") @db.Uuid
+  faviconMediaId String? @map("favicon_media_id") @db.Uuid
+  ogImageMediaId String? @map("og_image_media_id") @db.Uuid
+
+  metaTitle       String? @map("meta_title") @db.VarChar(255)
+  metaDescription String? @map("meta_description") @db.VarChar(500)
+  metaKeywords    Json    @default("[]") @map("meta_keywords")
+
+  themeMode        ThemeMode    @default(DARK) @map("theme_mode")
+  accentColor      String       @map("accent_color") @db.VarChar(32)
+  backgroundColor  String       @map("background_color") @db.VarChar(32)
+  surfaceColor     String       @map("surface_color") @db.VarChar(32)
+  textColor        String       @map("text_color") @db.VarChar(32)
+  mutedTextColor   String       @map("muted_text_color") @db.VarChar(32)
+  buttonStyle      ButtonStyle  @default(SOLID) @map("button_style")
+  buttonRadius     ButtonRadius @default(ROUNDED) @map("button_radius")
+
+  newsletterTitle String  @map("newsletter_title") @db.VarChar(255)
+  newsletterBlurb String  @map("newsletter_blurb") @db.VarChar(500)
+  trendingTags    Json    @default("[]") @map("trending_tags")
+  partnerTitle    String  @map("partner_title") @db.VarChar(255)
+  partnerBody     String  @map("partner_body") @db.VarChar(500)
+  partnerCta      String  @map("partner_cta") @db.VarChar(100)
+  partnerUrl      String  @map("partner_url") @db.VarChar(1000)
+  footerBlurb     String  @map("footer_blurb") @db.VarChar(500)
+  socialLinks     Json    @default("[]") @map("social_links")
+
+  showNewsletter    Boolean @default(true) @map("show_newsletter")
+  showTrendingTags  Boolean @default(true) @map("show_trending_tags")
+  showPartnerCard   Boolean @default(true) @map("show_partner_card")
+  showTrendingPosts Boolean @default(true) @map("show_trending_posts")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  logoMedia    MediaAsset? @relation("SiteLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  faviconMedia MediaAsset? @relation("SiteFavicon", fields: [faviconMediaId], references: [id], onDelete: SetNull)
+  ogImageMedia MediaAsset? @relation("SiteOgImage", fields: [ogImageMediaId], references: [id], onDelete: SetNull)
+
+  @@map("site_settings")
+}
+
+/// Maps retired slugs to the current canonical slug after a rename.
+model SlugRedirect {
+  id         String             @id @default(uuid()) @db.Uuid
+  entityType RedirectEntityType @map("entity_type")
+  oldSlug    String             @map("old_slug") @db.VarChar(500)
+  newSlug    String             @map("new_slug") @db.VarChar(500)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([entityType, oldSlug])
+  @@index([entityType, newSlug])
+  @@map("slug_redirects")
+}
+
+model Advertisement {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(255)
+  slot      AdSlot
+  content   String?   @db.Text
+  imageUrl  String?   @map("image_url") @db.VarChar(1000)
+  linkUrl   String?   @map("link_url") @db.VarChar(1000)
+  isActive  Boolean   @default(false) @map("is_active")
+  startDate DateTime? @map("start_date") @db.Timestamptz(6)
+  endDate   DateTime? @map("end_date") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([slot, isActive])
+  @@map("advertisements")
+}
+
+model BackupLog {
+  id            String       @id @default(uuid()) @db.Uuid
+  filename      String       @db.VarChar(500)
+  sizeBytes     Int?         @map("size_bytes")
+  status        BackupStatus @default(PENDING)
+  triggeredById String       @map("triggered_by_id") @db.Uuid
+  errorMessage  String?      @map("error_message") @db.Text
+  expiresAt     DateTime?    @map("expires_at") @db.Timestamptz(6)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  triggeredBy User @relation(fields: [triggeredById], references: [id], onDelete: Restrict)
+
+  @@index([createdAt(sort: Desc)])
+  @@map("backup_logs")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String   @db.VarChar(100)
+  entity    String?  @db.VarChar(100)
+  entityId  String?  @map("entity_id") @db.Uuid
+  metadata  Json?
+  ipAddress String?  @map("ip_address") @db.VarChar(45)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}

@@ -1,0 +1,29 @@
+{
+  "name": "autoblog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AutoBlog — Modern Tech Blog Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:api": "npm run start:dev --workspace=@autoblog/api",
+    "dev:web": "npm run dev --workspace=@autoblog/web",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:up": "node scripts/pg.mjs start",
+    "db:down": "node scripts/pg.mjs stop",
+    "db:status": "node scripts/pg.mjs status",
+    "db:up:docker": "docker compose up -d postgres",
+    "db:down:docker": "docker compose down",
+    "db:migrate": "npm run db:migrate --workspace=@autoblog/api",
+    "db:seed": "npm run db:seed --workspace=@autoblog/api",
+    "db:studio": "npm run db:studio --workspace=@autoblog/api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
