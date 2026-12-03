@@ -5,7 +5,6 @@ import { SiteFooter } from '@/components/public/SiteFooter';
 import { SiteHeader } from '@/components/public/SiteHeader';
 import { ThemeBootScript } from '@/components/public/ThemeToggle';
 import { getCategories, getSettings } from '@/lib/content-api';
-import { absoluteUrl } from '@/lib/seo';
 import { settingsToCssVars } from '@/lib/site-theme';
 
 const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
@@ -44,7 +43,6 @@ export async function generateMetadata(): Promise<Metadata> {
     other: ADSENSE_CLIENT_ID
       ? { 'google-adsense-account': ADSENSE_CLIENT_ID }
       : undefined,
-    metadataBase: new URL(absoluteUrl('/')),
   };
 }
 

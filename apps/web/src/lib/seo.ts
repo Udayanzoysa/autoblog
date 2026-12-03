@@ -3,7 +3,12 @@ import type { Metadata } from 'next';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
 export function siteOrigin(): string {
-  return SITE_URL.replace(/\/$/, '');
+  const configuredUrl = SITE_URL.replace(/\/$/, '');
+
+  // Vercel redirects the original production apex to the www domain.
+  return configuredUrl === 'https://walletbriefly.com'
+    ? 'https://www.walletbriefly.com'
+    : configuredUrl;
 }
 
 export function absoluteUrl(path: string): string {

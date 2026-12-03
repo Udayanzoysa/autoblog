@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Syne } from "next/font/google";
+import { siteOrigin } from "@/lib/seo";
 import "./globals.css";
 
 const display = Syne({
@@ -18,7 +19,7 @@ const body = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteOrigin()),
   title: "WalletBriefly",
   description: "Clear money guides for everyday decisions.",
 };

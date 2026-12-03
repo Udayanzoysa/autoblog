@@ -1,9 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getCategories, getPosts, type PostSummary } from '@/lib/content-api';
-
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
-).replace(/\/$/, '');
+import { absoluteUrl } from '@/lib/seo';
 
 /** Guards against an unbounded loop if the API ever reports a wrong page count. */
 const MAX_PAGES = 100;
@@ -31,19 +28,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     {
-      url: SITE_URL,
-      lastModified: new Date(),
+      url: absoluteUrl('/'),
       changeFrequency: 'daily',
       priority: 1,
     },
     ...STATIC_TRUST_PATHS.map((path) => ({
-      url: `${SITE_URL}${path}`,
-      lastModified: new Date(),
+      url: absoluteUrl(path),
       changeFrequency: 'monthly' as const,
       priority: 0.5,
     })),
     ...categories.map((category) => ({
-      url: `${SITE_URL}/category/${category.slug}`,
+      url: absoluteUrl(`/category/${category.slug}`),
       lastModified: category.updatedAt
         ? new Date(category.updatedAt)
         : undefined,
@@ -51,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     })),
     ...posts.map((post) => ({
-      url: `${SITE_URL}/blog/${post.slug}`,
+      url: absoluteUrl(`/blog/${post.slug}`),
       lastModified: post.publishedAt ? new Date(post.publishedAt) : undefined,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
