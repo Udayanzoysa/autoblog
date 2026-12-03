@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0b10;
-  --foreground: #f4f4f5;
-  --admin-bg: #0a0b10;
-  --admin-surface: #12141c;
-  --admin-text: #f4f4f5;
-  --admin-muted: #a1a1aa;
-  --admin-accent: #b4b0ff;
+  --background: #0b1714;
+  --foreground: #eff8f4;
+  --admin-bg: #0b1714;
+  --admin-surface: #132620;
+  --admin-text: #eff8f4;
+  --admin-muted: #a9beb5;
+  --admin-accent: #72ddb8;
   --bg: var(--admin-bg);
   --surface: var(--admin-surface);
   --text: var(--admin-text);
@@ -27,7 +27,7 @@
 
 html {
   color-scheme: dark;
-  background: var(--admin-bg, #0a0b10);
+  background: var(--admin-bg);
 }
 
 html[data-appearance="light"] {
@@ -39,9 +39,9 @@ html[data-appearance="light"] {
 
 html[data-appearance="dark"] {
   color-scheme: dark;
-  background: var(--admin-bg, #0a0b10);
-  --background: var(--admin-bg, #0a0b10);
-  --foreground: var(--admin-text, #f4f4f5);
+  background: var(--admin-bg);
+  --background: var(--admin-bg);
+  --foreground: var(--admin-text);
 }
 
 body {
@@ -75,6 +75,10 @@ html[data-appearance="light"] .public-site {
   /* Darken accent for links/labels on light surfaces */
   --accent-text: color-mix(in srgb, var(--admin-accent) 42%, #1e1b4b 58%);
   --on-accent: #0a0b10;
+}
+
+html[data-appearance="light"] .public-site :focus-visible {
+  outline-color: var(--accent-text);
 }
 
 @keyframes fade-up {

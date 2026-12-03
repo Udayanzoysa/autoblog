@@ -79,14 +79,11 @@ async function HomeFeed({
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
             <section aria-labelledby="latest-heading">
               <div className="mb-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-text)]">
-                  Feed
-                </p>
                 <h2
                   id="latest-heading"
-                  className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--text)]"
+                  className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--text)]"
                 >
-                  Latest Discourse
+                  Latest articles
                 </h2>
               </div>
 

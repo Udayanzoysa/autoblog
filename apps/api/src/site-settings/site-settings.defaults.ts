@@ -4,12 +4,10 @@ import {
   ThemeMode,
 } from '@prisma/client';
 
-/** Mockup palette — near-black surfaces with lavender accent. */
 export const DEFAULT_SITE_SETTINGS = {
   key: 'default',
-  siteName: 'WealthCompass',
-  tagline:
-    'Actionable personal finance advice on budgeting, investing, tax strategy, and building lasting wealth.',
+  siteName: 'WalletBriefly',
+  tagline: 'Clear money guides for everyday decisions.',
   logoMediaId: null as string | null,
   faviconMediaId: null as string | null,
   ogImageMediaId: null as string | null,
@@ -17,11 +15,11 @@ export const DEFAULT_SITE_SETTINGS = {
   metaDescription: null as string | null,
   metaKeywords: [] as string[],
   themeMode: ThemeMode.DARK,
-  accentColor: '#b4b0ff',
-  backgroundColor: '#0a0b10',
-  surfaceColor: '#12141c',
-  textColor: '#f4f4f5',
-  mutedTextColor: '#a1a1aa',
+  accentColor: '#72DDB8',
+  backgroundColor: '#0B1714',
+  surfaceColor: '#132620',
+  textColor: '#EFF8F4',
+  mutedTextColor: '#A9BEB5',
   buttonStyle: ButtonStyle.SOLID,
   buttonRadius: ButtonRadius.ROUNDED,
   newsletterTitle: 'The Weekly Ledger',
@@ -39,7 +37,7 @@ export const DEFAULT_SITE_SETTINGS = {
   partnerCta: 'Start Free Trial',
   partnerUrl: 'https://example.com',
   footerBlurb:
-    'Clarity in personal finance. Evidence-based money management and wealth-building strategies for everyday investors.',
+    'WalletBriefly publishes practical guides to budgeting, saving, investing, and managing your money.',
   socialLinks: [
     { label: 'GitHub', url: 'https://github.com' },
     { label: 'LinkedIn', url: 'https://linkedin.com' },

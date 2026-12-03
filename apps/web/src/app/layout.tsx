@@ -19,16 +19,13 @@ const body = DM_Sans({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: {
-    default: "WealthCompass",
-    template: "%s | WealthCompass",
-  },
-  description: "Actionable personal finance advice on budgeting, investing, tax strategy, and building lasting wealth.",
+  title: "WalletBriefly",
+  description: "Clear money guides for everyday decisions.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0a0b10" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1714" },
     { media: "(prefers-color-scheme: light)", color: "#f4f4f7" },
   ],
   width: "device-width",

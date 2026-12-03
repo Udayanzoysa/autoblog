@@ -427,7 +427,7 @@ export default function AdminSettingsPage() {
                   id="site-name"
                   className={inputClass}
                   value={form.siteName}
-                  placeholder="e.g., WealthCompass"
+                  placeholder="e.g., WalletBriefly"
                   onChange={(event) => patch('siteName', event.target.value)}
                 />
               </Field>

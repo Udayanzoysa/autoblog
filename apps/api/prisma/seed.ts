@@ -402,7 +402,7 @@ async function seedSiteSettings(): Promise<void> {
     },
     create: payload,
   });
-  console.log('Seeded site settings (WealthCompass personal finance defaults)');
+  console.log(`Seeded site settings for ${payload.siteName}`);
 }
 
 async function seedDemoImages(uploaderId: string): Promise<string[]> {

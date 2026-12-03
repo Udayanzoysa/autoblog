@@ -14,59 +14,29 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContactPage() {
   const settings = await getSettings();
+  const contactEmail = process.env.CONTACT_EMAIL?.trim();
 
   return (
     <main
       id="main-content"
       className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16"
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-text)]">
-        Get in Touch
-      </p>
-      <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--text)] sm:text-5xl">
+      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--text)] sm:text-5xl">
         Contact {settings.siteName}
       </h1>
 
       <div className="article-content mt-8 space-y-6 text-[var(--text)]">
+        {contactEmail ? (
+          <p>
+            For reader questions, corrections, or partnership inquiries, email{' '}
+            <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+          </p>
+        ) : (
+          <p>A public contact email is currently unavailable.</p>
+        )}
         <p>
-          We welcome reader questions, topic requests, factual corrections, and
-          advertising or partnership inquiries. Please reach out to the
-          appropriate desk below.
-        </p>
-
-        <h2>Editorial &amp; Reader Questions</h2>
-        <p>
-          Spotted an outdated tax limit, calculation error, or want us to cover
-          a specific personal finance scenario? Email our editorial desk:
-        </p>
-        <p>
-          <strong>Email:</strong>{' '}
-          <a href="mailto:editorial@wealthcompass.local">
-            editorial@wealthcompass.local
-          </a>
-        </p>
-
-        <h2>Advertising &amp; Partnerships</h2>
-        <p>
-          For sponsorship inquiries, display advertising, or newsletter
-          placements in <em>{settings.newsletterTitle}</em>:
-        </p>
-        <p>
-          <strong>Email:</strong>{' '}
-          <a href="mailto:partnerships@wealthcompass.local">
-            partnerships@wealthcompass.local
-          </a>
-        </p>
-
-        <h2>Privacy &amp; Data Requests</h2>
-        <p>
-          For questions regarding cookies, Google AdSense personalization, or
-          data privacy requests, please review our{' '}
-          <a href="/privacy-policy">Privacy Policy</a> or email{' '}
-          <a href="mailto:privacy@wealthcompass.local">
-            privacy@wealthcompass.local
-          </a>
-          .
+          For information about cookies and data privacy, see our{' '}
+          <a href="/privacy-policy">Privacy Policy</a>.
         </p>
       </div>
     </main>
