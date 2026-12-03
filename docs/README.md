@@ -1,155 +1,48 @@
-# AutoBlog Project Wiki
+# AutoBlog Knowledge Base
 
-This folder is the **permanent source of project knowledge** for AutoBlog. Any developer or AI assistant should read this wiki before implementing features.
+AutoBlog is an editorial blog platform with a public reading site and a staff-only admin portal. Its default brand, **WalletBriefly**, ships with personal finance demo content. The web workspace uses Next.js 16 and React 19. The NestJS 11 API workspace uses PostgreSQL 16 through Prisma 7.
 
-> **Status:** SRS v1.2 documented. Milestones 0–1 implemented and verified — database migrated and seeded, authentication and admin login working end to end. See [handover/current-implementation-state.md](./handover/current-implementation-state.md).
+> **Looking for everything in one document?** Open the **[Master Knowledge Base & Operations Manual (`KNOWLEDGE_BASE.md`)](./KNOWLEDGE_BASE.md)** — a single-file reference covering the live Vercel + Contabo inventory, full docs index, architecture, Git-to-server sync workflow, backup/restore runbooks, and incident playbooks.
 
----
+## Start here
 
-## Dual System Architecture
+| What you need | Where to go |
+| --- | --- |
+| Run the project locally | [Local setup](./development/local-setup.md) and [common commands](./development/common-commands.md) |
+| See which features exist | [Current status](./changelog/current-status.md) and [implementation map](./handover/current-implementation-state.md) |
+| Understand how requests and data flow | [System architecture](./architecture/system-overview.md), [REST API](./api/overview.md), and [database migrations](./database/migrations.md) |
+| Edit content or branding | [Implementation map](./handover/current-implementation-state.md) for admin routes and access rules |
+| Diagnose or operate the stack | [Local troubleshooting](./development/local-setup.md#troubleshooting), [WalletBriefly deployment](./operations/vercel-contabo.md), and [backup and restore](./operations/backup-and-restore.md) |
+| Pick up implementation work | [Developer handover](./handover/ai-context.md), [open work](./handover/next-steps.md), [testing guide](./development/testing-guide.md), and [known issues](./changelog/known-issues.md) |
+| Understand the product and design intent | [Project overview](./project-overview.md), [requirements](./SRS.md), and [architecture decisions](./decisions/README.md) |
 
-| System | Phase | Module Doc |
-|---|---|---|
-| **Manual Blog Management** | 1 | [modules/blog-posts.md](./modules/blog-posts.md) |
-| **AI Agent & Auto-Posting** | 2 | [modules/ai-agent.md](./modules/ai-agent.md) |
+## What the application supports
 
-## Start Here (AI & Developers)
+- Readers can browse and paginate published articles and categories. Article pages include a table of contents, related links, and SEO metadata. The site also serves a sitemap, robots rules, and editorial and policy pages.
+- Staff can sign in and manage articles, categories, and media. Super Admins can also manage users and change the site's name, theme, logo, favicon, and default SEO fields.
+- Public search, configurable ad slots, a backup portal, and AI auto-posting are open work. Basic AdSense integration points and manual database and media backup procedures are available. See [current status](./changelog/current-status.md).
 
-Read these files in order:
+## Repository map
 
-1. [handover/ai-context.md](./handover/ai-context.md) — Quick project context for new AI sessions
-2. [changelog/current-status.md](./changelog/current-status.md) — What is done, in progress, and pending
-3. [project-overview.md](./project-overview.md) — Product scope and goals
-4. [SRS.md](./SRS.md) — Full Software Requirements Specification (ISO/IEC/IEEE 29148)
+| Path | Responsibility |
+| --- | --- |
+| [`apps/web/src/app/`](../apps/web/src/app/) | Public and admin pages, sitemap, and robots rules |
+| [`apps/web/src/lib/`](../apps/web/src/lib/) | Public and admin API clients, SEO, and theme helpers |
+| [`apps/api/src/`](../apps/api/src/) | NestJS modules, authentication, validation, and business rules |
+| [`apps/api/prisma/`](../apps/api/prisma/) | Database schema, migrations, and fresh-install seed |
+| [`scripts/`](../scripts/) | Portable PostgreSQL and deployment scripts |
+| [`deploy/`](../deploy/) | Production Compose, Caddy routing, and environment template |
+| [`docs/`](./) | Project reference, requirements, decisions, and historical notes |
 
----
+## Reference library
 
-## Module Map (Phase 1)
+| Area | Documents |
+| --- | --- |
+| Architecture and data | [Frontend](./architecture/frontend-architecture.md), [storage](./architecture/storage-architecture.md), [schema overview](./database/schema-overview.md), [schema source](../apps/api/prisma/schema.prisma) |
+| Editorial modules | [Posts](./modules/blog-posts.md), [categories](./modules/categories.md), [media](./modules/media.md), [SEO](./modules/seo.md), [admin](./modules/admin.md), [users](./modules/users.md), [audit logs](./modules/audit-logs.md) |
+| Workflows | [Read a post](./workflows/public-reading.md), [sign in](./workflows/admin-login.md), [create a post](./workflows/post-creation.md), [upload media](./workflows/media-upload.md) |
+| Operations | [Deployment](./operations/server-deployment-guide.md), [monitoring](./operations/monitoring.md), [environment variables](./development/environment-variables.md) |
+| Planned work | [Search](./modules/search.md), [advertisements](./modules/advertisements.md), [backup](./modules/backup.md), [AI auto-posting](./modules/ai-agent.md), [RSS ingestion](./modules/rss-ingestion.md) |
+| Project history | [Completed features](./changelog/completed-features.md), [pending features](./changelog/pending-features.md), [session log](./changelog/session-log.md) |
 
-| Module | Doc | Phase | Status |
-|---|---|---|---|
-| Authentication | [modules/authentication.md](./modules/authentication.md) | 1 | Implemented |
-| Users | [modules/users.md](./modules/users.md) | 1 | Backend implemented |
-| Blog Posts | [modules/blog-posts.md](./modules/blog-posts.md) | 1 | Planned |
-| Categories | [modules/categories.md](./modules/categories.md) | 1 | Planned |
-| Media | [modules/media.md](./modules/media.md) | 1 | Planned |
-| Search | [modules/search.md](./modules/search.md) | 1 | Planned |
-| Advertisements | [modules/advertisements.md](./modules/advertisements.md) | 1 | Planned |
-| Backup | [modules/backup.md](./modules/backup.md) | 1 | Planned |
-| Admin Portal | [modules/admin.md](./modules/admin.md) | 1 | Planned |
-| Public Website | [modules/public-website.md](./modules/public-website.md) | 1 | Planned |
-| Audit Logs | [modules/audit-logs.md](./modules/audit-logs.md) | 1 | Planned |
-| SEO | [modules/seo.md](./modules/seo.md) | 1 | Planned |
-
-### Phase 2 (AI Agent — Specified)
-
-| Module | Doc | Phase | Status |
-|---|---|---|---|
-| AI Agent & Auto-Posting | [modules/ai-agent.md](./modules/ai-agent.md) | 2 | Specified |
-| Content Quality (Human-Like) | [modules/content-quality.md](./modules/content-quality.md) | 2 | Specified |
-| RSS Ingestion | [modules/rss-ingestion.md](./modules/rss-ingestion.md) | 2 | Planned |
-
----
-
-## Wiki Structure
-
-```text
-docs/
-├── README.md                          ← You are here
-├── SRS.md                             ← Full requirements specification
-├── project-overview.md
-├── architecture/
-│   ├── system-overview.md
-│   ├── backend-architecture.md
-│   ├── frontend-architecture.md
-│   ├── database-architecture.md
-│   ├── storage-architecture.md
-│   ├── deployment-architecture.md
-│   ├── security-architecture.md
-│   ├── ai-architecture.md             ← Phase 2 planned
-│   └── queue-and-workers.md           ← Phase 2 planned
-├── requirements/
-│   ├── functional-requirements.md
-│   ├── non-functional-requirements.md
-│   ├── business-rules.md
-│   └── acceptance-criteria.md
-├── modules/                           ← One doc per module (see map above)
-├── api/
-│   ├── overview.md
-│   ├── public-api.md
-│   ├── admin-api.md
-│   ├── authentication-api.md
-│   └── error-codes.md
-├── database/
-│   ├── schema-overview.md
-│   ├── tables.md
-│   ├── relationships.md
-│   ├── indexes.md
-│   └── migrations.md
-├── workflows/
-│   ├── public-reading.md
-│   ├── admin-login.md
-│   ├── post-creation.md
-│   ├── media-upload.md
-│   ├── database-backup.md
-│   └── ai-auto-posting.md             ← Phase 2 planned
-├── decisions/
-│   ├── README.md
-│   ├── ADR-001-tech-stack.md
-│   ├── ADR-002-monorepo-structure.md
-│   └── ADR-003-local-storage-with-s3-abstraction.md
-├── development/
-│   ├── local-setup.md
-│   ├── environment-variables.md
-│   ├── coding-standards.md
-│   ├── git-workflow.md
-│   ├── testing-guide.md
-│   └── common-commands.md
-├── operations/
-│   ├── deployment.md
-│   ├── monitoring.md
-│   └── backup-and-restore.md
-├── changelog/
-│   ├── current-status.md
-│   ├── completed-features.md
-│   ├── pending-features.md
-│   ├── known-issues.md
-│   └── session-log.md
-└── handover/
-    ├── ai-context.md
-    ├── current-implementation-state.md
-    ├── next-steps.md
-    └── important-warnings.md
-```
-
----
-
-## Mandatory Wiki Behaviour
-
-For every development task:
-
-1. Read `handover/ai-context.md` and `changelog/current-status.md`
-2. Read the relevant module and architecture docs
-3. Inspect existing source code before creating new code
-4. Follow existing architecture and naming conventions
-5. Update module docs, API docs, and database docs after implementation
-6. Update `changelog/current-status.md` and append to `session-log.md`
-7. Create an ADR for important architectural decisions
-8. Update `handover/ai-context.md` when project state changes
-
-A feature is **not complete** until both code and documentation are updated.
-
----
-
-## Not Applicable to AutoBlog Phase 1
-
-The following areas from generic templates are **not used** in Phase 1:
-
-- Mobile application architecture
-- Payment processing
-- Notifications (email/WhatsApp)
-- Astrology / PDF generation
-- Customer registration for readers
-- Webhook APIs (except future Phase 2 integrations)
-
-These are intentionally omitted to avoid confusion.
+Use the [implementation map](./handover/current-implementation-state.md), [registered API modules](../apps/api/src/app.module.ts), and [Prisma schema](../apps/api/prisma/schema.prisma) when older reference pages or the SRS describe a different state. When changing a feature, update the affected workflow, API, or data reference and record the change in the [session log](./changelog/session-log.md). Record architectural decisions in [ADRs](./decisions/README.md).

@@ -1,5 +1,15 @@
-export const API_BASE_URL =
+const PUBLIC_API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
+
+/**
+ * In Docker the Next.js server talks to the API over the internal network
+ * (API_INTERNAL_URL, e.g. http://api:3001/api/v1) instead of looping back
+ * through the public reverse proxy. Browsers always use the public URL.
+ */
+export const API_BASE_URL =
+  typeof window === 'undefined'
+    ? (process.env.API_INTERNAL_URL ?? PUBLIC_API_URL)
+    : PUBLIC_API_URL;
 
 export interface ApiErrorBody {
   statusCode: number;

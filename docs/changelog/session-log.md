@@ -396,3 +396,31 @@ All test posts were deleted afterwards; `GET /posts` returned to a total of 0.
 - MediaModule with the local storage adapter — unblocks featured and inline images
 - Admin UI for categories and posts, including the TipTap editor
 - Search, Advertisements, Backup
+
+---
+
+## 2026-12-04 — Project Knowledge Base
+
+- Reworked the [knowledge base home](../README.md) and handover to match the current application source.
+- Updated the architecture, route and API maps, local setup, testing, and migration references. Recorded the storage source dependency for fresh checkouts.
+
+## 2026-12-04 — WalletBriefly Production Cutover
+
+- Switched Contabo to the HTTPS API and uploads hostname. Preserved the running PostgreSQL container and backed up the database and uploads before cutover.
+- Configured the API to accept the Vercel `www` origin and migrated six saved media URLs to HTTPS.
+- Verified the public API, homepage, article and optimized image, sitemap, and admin login page. Stopped the legacy web container after the checks passed. See the [deployment runbook](../operations/vercel-contabo.md).
+
+## 2026-12-04 — WalletBriefly Branding
+
+- Applied the WalletBriefly name, tagline, and evergreen-and-mint theme to the live site settings and the installation defaults.
+- Published the updated public title and wallet favicon in Vercel. Verified the new branding and theme on the live homepage and a published article.
+
+## 2026-12-04 — WalletBriefly SEO Setup
+
+- Aligned sitemap URLs, the sitemap address in `robots.txt`, and canonical links with the live `www` redirect. Verified all 21 sitemap addresses and sampled page metadata in production.
+- Audited the published guides for U.S. readers. The first editorial priority is the debt payoff comparison, with a worked example, source citations, and a named byline.
+
+## 2026-12-04 — Dockerization, Master Knowledge Base & Server Git Sync
+
+- Added production `Dockerfile`s, `deploy/` Docker Compose & Caddy configs (split Contabo API + full-stack fallback), proxy-aware rate limiting, and tracked `apps/api/src/storage/` in Git.
+- Created the single-file [Master Knowledge Base & Operations Manual](../KNOWLEDGE_BASE.md) and Git-based server sync scripts (`scripts/deploy.ps1`, `scripts/sync-server.sh`), syncing `/opt/autoblog` on `77.216.165.57` with `origin/main`.

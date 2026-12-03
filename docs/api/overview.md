@@ -1,82 +1,37 @@
-# API Overview
+# REST API Reference
 
-## Status
+Use `http://localhost:3001/api/v1` by default. The production Compose configuration serves the API under `/api/v1` on the public site origin. The paths below are relative to that prefix.
 
-Designed — not implemented.
+## Public endpoints
 
-## Base URL
+| Method and path | Purpose |
+| --- | --- |
+| `GET /health` | API and database status |
+| `GET /posts` · `GET /posts/:slug` | List published posts or fetch an article |
+| `GET /categories` · `GET /categories/:slug` | List categories or fetch category details |
+| `GET /categories/:slug/posts` | List published posts in a category |
+| `GET /settings` | Public branding, theme, sidebar, and SEO settings |
+| `GET /redirects?entityType=POST&slug=old-slug` | Look up a replacement slug by `POST` or `CATEGORY` |
 
-| Environment | URL |
-|---|---|
-| Development | `http://localhost:3001/api/v1` |
-| Production | `https://api.autoblog.example.com/api/v1` |
+Local media files are served under `/uploads/*` on the API origin, outside `/api/v1`. Health reports `status`, `database`, and `timestamp`. Check `status: ok` and `database: connected` in the body for readiness, since the route also returns HTTP 200 when the database check reports a degraded state. [Health controller](../../apps/api/src/health/health.controller.ts)
 
-## Authentication
+## Authentication and admin endpoints
 
-Admin endpoints require:
+Send `Authorization: Bearer <token>` on protected requests. Login is limited to five requests per minute per IP when rate limiting applies. Logout acknowledges the request, then the browser clears its token. [Auth controller](../../apps/api/src/auth/auth.controller.ts)
 
-```http
-Authorization: Bearer <jwt_token>
-```
+| Method and path | Access |
+| --- | --- |
+| `POST /auth/login` | Public |
+| `GET /auth/me` · `POST /auth/logout` | Active staff |
+| `GET`, `POST /admin/posts` · `GET`, `PUT`, `DELETE /admin/posts/:id` | Active staff |
+| `PATCH /admin/posts/:id/publish` · `PATCH /admin/posts/:id/unpublish` | Active staff |
+| `GET`, `POST /admin/categories` · `GET`, `PUT`, `DELETE /admin/categories/:id` | Active staff |
+| `GET`, `POST /admin/media` · `GET`, `DELETE /admin/media/:id` | Active staff |
+| `GET`, `POST /admin/users` · `GET`, `PUT`, `DELETE /admin/users/:id` | Super Admin |
+| `GET`, `PUT /admin/settings` | Super Admin |
 
-## Route Groups
+`POST /admin/media` takes a multipart form field named `file`. For request fields and validation, follow the controller and DTO in each [API module](../../apps/api/src/).
 
-| Group | Prefix | Auth | Doc |
-|---|---|---|---|
-| Public | `/api/v1/posts`, `/categories`, `/search`, `/ads` | None | [public-api.md](./public-api.md) |
-| Auth | `/api/v1/auth` | Mixed | [authentication-api.md](./authentication-api.md) |
-| Admin | `/api/v1/admin/*` | JWT | [admin-api.md](./admin-api.md) |
-| Health | `/api/v1/health` | None | — |
+## Response shapes
 
-## Response Format
-
-### Success
-
-```json
-{
-  "data": { ... },
-  "meta": { "total": 100, "page": 1, "limit": 10 }
-}
-```
-
-### Error
-
-```json
-{
-  "statusCode": 400,
-  "error": "VALIDATION_ERROR",
-  "message": "Validation failed",
-  "details": []
-}
-```
-
-See [error-codes.md](./error-codes.md).
-
-## Pagination
-
-List endpoints support:
-
-| Param | Default | Max |
-|---|---|---|
-| page | 1 | — |
-| limit | 10 | 50 |
-
-## Module → Endpoint Map
-
-| Module | Public Endpoints | Admin Endpoints |
-|---|---|---|
-| Blog Posts | GET /posts, GET /posts/:slug | CRUD /admin/posts |
-| Categories | GET /categories, GET /categories/:slug/posts | CRUD /admin/categories |
-| Search | GET /search | — |
-| Advertisements | GET /ads/:slot | CRUD /admin/ads |
-| Media | GET /uploads/* | CRUD /admin/media |
-| Users | — | CRUD /admin/users |
-| Backup | — | POST/GET /admin/backup |
-| Auth | POST /auth/login | GET /auth/me, POST /auth/logout |
-
-## Related Documents
-
-- [authentication-api.md](./authentication-api.md)
-- [public-api.md](./public-api.md)
-- [admin-api.md](./admin-api.md)
-- [error-codes.md](./error-codes.md)
+Most resource responses are wrapped in `data`. Paginated lists also return `meta` with `total`, `page`, `limit`, and `totalPages`. These endpoints accept `page` (default 1) and `limit` (default 10, max 50). Deletions return 204. Errors contain `statusCode`, `error`, `message`, and optional `details`. [Pagination DTO](../../apps/api/src/common/dto/pagination-query.dto.ts) · [Exception filter](../../apps/api/src/common/filters/http-exception.filter.ts)

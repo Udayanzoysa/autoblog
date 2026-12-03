@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
+  process.env.API_INTERNAL_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  'http://localhost:3001/api/v1';
 
 /**
  * Emit a true 301 for renamed post/category slugs. Next.js

@@ -1,6 +1,6 @@
 # AutoBlog — Modern Personal Finance & Editorial Blog Platform
 
-AutoBlog (configured out-of-the-box as **WealthCompass**) is a full-stack, SEO-first editorial blog platform built with **Next.js 16 (App Router)** and **NestJS 11**, backed by **PostgreSQL 16 + Prisma ORM**.
+AutoBlog (configured out-of-the-box as **WalletBriefly**) is a full-stack, SEO-first editorial blog platform built with **Next.js 16 (App Router)** and **NestJS 11**, backed by **PostgreSQL 16 + Prisma ORM**.
 
 It includes a fast, responsive public reading experience, Google AdSense & YMYL compliance pages, and a full **Admin Portal** featuring a **Branding, Theme & SEO Customization Studio**, rich-text post authoring, category management, media library, and role-based access control.
 
@@ -38,85 +38,11 @@ It includes a fast, responsive public reading experience, Google AdSense & YMYL 
 
 ---
 
-## 🚀 Quick Start (Local Development)
+## Local Development
 
-### Prerequisites
-- **Node.js** `>= 20.0.0`
-- **PostgreSQL** (No Docker or admin install required — the repo includes a zero-admin portable PostgreSQL setup script for Windows, or you can use Docker).
+The [local setup guide](./docs/development/local-setup.md) walks through installing dependencies, configuring PostgreSQL, applying migrations, seeding demo content, and starting the API and web apps in separate terminals. Use a current Node.js 22.x release.
 
-### 1. Clone & Install Dependencies
-
-```bash
-git clone https://github.com/Udayanzoysa/autoblog.git
-cd autoblog
-npm install
-```
-
-### 2. Configure Environment Variables
-
-Copy the example environment files for the root, API, and Web workspaces:
-
-```bash
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
-```
-
-*(On Windows PowerShell, you can use `Copy-Item` instead of `cp`.)*
-
-### 3. Initialize & Start the Database
-
-**Option A — Portable PostgreSQL (Windows, no Docker required):**
-```bash
-# First time only — downloads and initializes portable PostgreSQL 16 in .postgres/ on port 5433
-node scripts/pg.mjs setup
-
-# On subsequent sessions, start or check the database:
-npm run db:up
-npm run db:status
-```
-
-**Option B — Docker Compose:**
-```bash
-npm run db:up:docker
-```
-
-### 4. Run Database Migrations & Seed Sample Content
-
-Seeds the Super Admin account, **WealthCompass** site settings, 8 personal finance categories, 6 hero images, and 8 sample personal finance articles:
-
-```bash
-npm run db:migrate
-npm run db:seed
-```
-
-### 5. Start the Development Servers
-
-Run the API and Web servers in two separate terminals (or run `npm run dev` to launch both):
-
-```bash
-# Terminal 1 — NestJS API (http://localhost:3001/api/v1)
-npm run dev:api
-
-# Terminal 2 — Next.js Web App (http://localhost:3000)
-npm run dev:web
-```
-
----
-
-## 🔗 Local Service URLs & Default Credentials
-
-| Service | URL | Notes |
-|---|---|---|
-| **Public Blog** | [http://localhost:3000](http://localhost:3000) | Homepage, Categories, Articles |
-| **Admin Portal** | [http://localhost:3000/admin](http://localhost:3000/admin) | Dashboard, Posts, Categories, Media, Users |
-| **Branding & Theme Studio** | [http://localhost:3000/admin/settings](http://localhost:3000/admin/settings) | Logo, Colors, Theme Presets, SEO Meta Tags |
-| **REST API** | `http://localhost:3001/api/v1` | NestJS Backend API |
-| **Sitemap / Robots / Ads.txt** | `/sitemap.xml`, `/robots.txt`, `/ads.txt` | SEO & AdSense crawlers |
-
-**Default Super Admin Login (`apps/api/.env`):**
-- **Email:** `admin@autoblog.local`
-- **Password:** `ChangeMe123!`
+With the local stack running, open [the public site](http://localhost:3000), [the admin login](http://localhost:3000/admin/login), or [the API health check](http://localhost:3001/api/v1/health).
 
 ---
 
@@ -148,21 +74,20 @@ autoblog/
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start both API and Web dev servers |
 | `npm run dev:api` | Start the NestJS API in watch mode (`port 3001`) |
 | `npm run dev:web` | Start the Next.js web app (`port 3000`) |
 | `npm run db:up` | Start the portable PostgreSQL instance |
 | `npm run db:down` | Stop the portable PostgreSQL instance |
 | `npm run db:status` | Check if PostgreSQL is accepting connections |
 | `npm run db:migrate` | Apply Prisma database migrations |
-| `npm run db:seed` | Seed Super Admin, categories, branding, and sample posts |
+| `npm run db:seed` | Seed a fresh database with a Super Admin, categories, branding, and sample posts |
 | `npm run db:studio` | Open Prisma Studio GUI |
 | `npm run build` | Build all workspaces for production |
 | `npm run lint` | Run ESLint across all workspaces |
-| `npm run test` | Run unit tests across all workspaces |
+| `npm run test:e2e -w @autoblog/api` | Run the API health smoke test against a local database |
 
 ---
 
 ## 📚 Documentation
 
-Comprehensive architecture, API, database, and operational documentation is available in [`docs/README.md`](./docs/README.md).
+Start with the [AutoBlog knowledge base](./docs/README.md) for the implementation map, architecture, API, database, deployment, and project status.

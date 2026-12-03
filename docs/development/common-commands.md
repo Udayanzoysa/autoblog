@@ -4,7 +4,7 @@ All commands run from the repository root unless noted. npm workspaces routes th
 
 ## Database
 
-The local database is a portable PostgreSQL 16 instance in `.postgres/` on port **5433**. See [local-setup.md](./local-setup.md) for why Docker is not the default.
+The portable PostgreSQL 16 setup uses `.postgres/` and defaults to port **5433**. See [local setup](./local-setup.md) for portable and Docker options.
 
 ```bash
 node scripts/pg.mjs setup          # One-time: download, init, create database
@@ -12,7 +12,7 @@ npm run db:up                      # Start PostgreSQL
 npm run db:down                    # Stop PostgreSQL
 npm run db:status                  # Check if it is accepting connections
 npm run db:migrate                 # Generate + apply a migration (development)
-npm run db:seed                    # Seed Super Admin + default categories
+npm run db:seed                    # Seed a fresh database with admin and demo content
 npm run db:studio                  # Open Prisma Studio
 ```
 
@@ -25,6 +25,8 @@ npm run db:down:docker             # docker compose down
 
 ## Development Servers
 
+Run the API and web commands in separate terminals. The root `npm run dev` only starts the web workspace.
+
 ```bash
 npm run dev:api                    # NestJS with hot reload (port 3001)
 npm run dev:web                    # Next.js (port 3000)
@@ -35,10 +37,10 @@ npm run dev:web                    # Next.js (port 3000)
 ```bash
 npm run build                      # Build all workspaces
 npm run lint                       # Lint all workspaces
-npm run test                       # Test all workspaces
+npm run test:e2e -w @autoblog/api   # Run the database-backed API smoke test
 ```
 
-Scope any of these to one app with `-w`:
+Use `-w` to scope commands to a workspace. The API lint script applies fixes.
 
 ```bash
 npm run build -w @autoblog/api
@@ -50,7 +52,6 @@ npm run lint -w @autoblog/web
 ```bash
 npm run db:generate -w @autoblog/api   # Regenerate the Prisma client
 npm run db:deploy -w @autoblog/api     # Apply migrations in production
-npm run test:e2e -w @autoblog/api      # End-to-end tests
 npm run start:prod -w @autoblog/api    # Run the production build
 ```
 

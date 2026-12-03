@@ -1,122 +1,25 @@
-# System Overview
+# System Architecture
 
-## Status
-
-Planned — not implemented.
-
-## Purpose
-
-AutoBlog is a three-tier web application: Next.js frontend, NestJS API, PostgreSQL database, with local file storage for media.
-
-## High-Level Diagram
+AutoBlog has a Next.js web app and a NestJS API. PostgreSQL stores editorial data, user accounts, media metadata, and site settings. The local storage adapter keeps the uploaded file contents on disk.
 
 ```mermaid
-flowchart TB
-    subgraph Clients
-        PR[Public Reader]
-        SA[Super Admin / Blogger]
-    end
-
-    subgraph apps_web["apps/web — Next.js"]
-        PP[Public Pages SSR/SSG]
-        AP[Admin Portal /admin]
-    end
-
-    subgraph apps_api["apps/api — NestJS"]
-        AUTH[AuthModule]
-        USR[UsersModule]
-        POST[BlogPostsModule]
-        CAT[CategoriesModule]
-        MED[MediaModule]
-        SRH[SearchModule]
-        ADS[AdvertisementsModule]
-        BKP[BackupModule]
-        AUD[AuditLogsModule]
-        STR[StorageService]
-    end
-
-    subgraph Data
-        PG[(PostgreSQL)]
-        LS[Local File Storage]
-    end
-
-    PR --> PP
-    SA --> AP
-    PP --> POST
-    PP --> CAT
-    PP --> SRH
-    PP --> ADS
-    AP --> AUTH
-    AP --> POST
-    AP --> CAT
-    AP --> MED
-    AP --> ADS
-    AP --> USR
-    AP --> BKP
-
-    AUTH --> PG
-    USR --> PG
-    POST --> PG
-    CAT --> PG
-    MED --> STR
-    ADS --> PG
-    BKP --> PG
-    AUD --> PG
-    SRH --> PG
-    STR --> LS
+flowchart LR
+    Reader[Public reader] --> Web[Next.js web app]
+    Staff[Admin browser] --> Web
+    Web -->|Server-side content reads| API[NestJS REST API]
+    Staff -->|Bearer JWT for admin actions| API
+    API -->|Prisma with PostgreSQL adapter| DB[(PostgreSQL)]
+    API -->|Storage service| Media[(Local uploads)]
 ```
 
-## Component Summary
+## Request flows
 
-| Component | Technology | Responsibility |
-|---|---|---|
-| Public Website | Next.js | Read articles, search, categories, ads, SEO |
-| Admin Portal | Next.js `/admin/*` | Content and system management |
-| REST API | NestJS | Business logic, auth, data access |
-| Database | PostgreSQL | Persistent relational data |
-| Storage | Local filesystem | Images and attachments (Phase 1) |
+| Flow | Implementation |
+| --- | --- |
+| Public page | The web server fetches published content and site settings through the public API and renders the page with metadata. [Public API client](../../apps/web/src/lib/content-api.ts) |
+| Admin action | The portal sends the JWT with the request. The API checks the account and route permissions before applying changes. [Admin API client](../../apps/web/src/lib/admin-api.ts) · [Authentication module](../../apps/api/src/auth/) |
+| Upload | The API accepts a multipart request, writes the file through the storage service, and records its URL and metadata in PostgreSQL. [Media service](../../apps/api/src/media/media.service.ts) |
+| Slug change | Post and category services record previous slugs. On article and category requests, Next.js checks the redirect endpoint and returns a 301 for a mapped slug. [Redirect middleware](../../apps/web/src/middleware.ts) |
+| Production routing | Caddy routes `/api/*` and `/uploads/*` to NestJS and other requests to Next.js. The web server uses `API_INTERNAL_URL` inside the Compose network, while the browser uses `NEXT_PUBLIC_API_URL`. [Caddy routes](../../deploy/Caddyfile) · [Compose file](../../deploy/docker-compose.prod.yml) |
 
-## Module Dependency Order
-
-Implement backend modules in this order:
-
-```text
-1. AuthModule        → depends on UsersModule (User entity)
-2. UsersModule       → base entity
-3. CategoriesModule  → independent
-4. BlogPostsModule   → depends on Categories, Users, Media
-5. MediaModule       → depends on StorageService, Users
-6. SearchModule      → depends on BlogPosts
-7. AdvertisementsModule → independent
-8. BackupModule      → depends on PostgreSQL connection
-9. AuditLogsModule   → cross-cutting, used by other modules
-```
-
-## Communication Patterns
-
-| Flow | Pattern |
-|---|---|
-| Public read | Next.js SSR/SSG → NestJS public API → PostgreSQL |
-| Admin write | Next.js client → NestJS admin API (JWT) → PostgreSQL |
-| Media upload | Admin UI → NestJS multipart → StorageService → filesystem |
-| Search | Next.js → NestJS search endpoint → PostgreSQL (ILIKE or FTS) |
-| Backup | Admin UI → NestJS backup endpoint → pg_dump → download |
-
-## Phase 2 Additions (AI Agent — Specified)
-
-- **AiAgentModule** — topic config, cluster generation, schedules
-- Redis + BullMQ for background generation jobs
-- NestJS cron scheduler for automated publishing
-- OpenAI / Gemini provider abstraction
-- Admin review queue (optional)
-- RSS ingestion worker (optional)
-
-See [ai-architecture.md](./ai-architecture.md) and [../modules/ai-agent.md](../modules/ai-agent.md).
-
-## Related Documents
-
-- [backend-architecture.md](./backend-architecture.md)
-- [frontend-architecture.md](./frontend-architecture.md)
-- [database-architecture.md](./database-architecture.md)
-- [storage-architecture.md](./storage-architecture.md)
-- [security-architecture.md](./security-architecture.md)
+See the [implementation map](../handover/current-implementation-state.md) for feature entry points and [server deployment](../operations/server-deployment-guide.md) for the container lifecycle. [SRS](../SRS.md), [AI architecture](./ai-architecture.md), and [queue and worker design](./queue-and-workers.md) cover planned systems.

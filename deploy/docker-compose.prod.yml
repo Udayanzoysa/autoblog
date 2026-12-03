@@ -1,0 +1,104 @@
+# AutoBlog production stack
+# Usage (on the server, from /opt/autoblog):
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+# Guide: docs/operations/server-deployment-guide.md
+
+name: autoblog
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: autoblog-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+    # No published port: the database is only reachable inside the stack.
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    image: autoblog-api:latest
+    container_name: autoblog-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      CORS_ORIGIN: ${PUBLIC_URL}
+      TRUST_PROXY: "loopback, uniquelocal"
+      THROTTLE_SKIP_PRIVATE_IPS: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ADMIN_NAME: ${ADMIN_NAME:-Super Admin}
+      STORAGE_ADAPTER: local
+      STORAGE_PATH: /data/storage
+      STORAGE_PUBLIC_URL: ${PUBLIC_URL}/uploads
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-10}
+      BACKUP_PATH: /data/backups
+    volumes:
+      - storage_data:/data/storage
+      - backup_data:/data/backups
+    networks: [internal]
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_URL}/api/v1
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_URL}
+        NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${NEXT_PUBLIC_ADSENSE_CLIENT_ID:-}
+    image: autoblog-web:latest
+    container_name: autoblog-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Server-side rendering talks to the API over the private network.
+      API_INTERNAL_URL: http://api:3001/api/v1
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: autoblog-caddy
+    restart: unless-stopped
+    depends_on: [web, api]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+networks:
+  internal:
+    name: autoblog_internal
+
+volumes:
+  postgres_data:
+  storage_data:
+  backup_data:
+  caddy_data:
+  caddy_config:

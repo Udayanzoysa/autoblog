@@ -1,58 +1,30 @@
 # Environment Variables
 
-## Status
+Create local files from the [root template](../../.env.example) and [API template](../../apps/api/.env.example). Keep private values in the local environment. The [production template](../../deploy/.env.example) provides the inputs for the Compose stack.
 
-Planned — `.env.example` not created yet.
+## Database and API
 
-## Root / Shared
+| Variable | Use |
+| --- | --- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Local database connection values. Docker reads the root `.env`. The portable script reads its process environment. |
+| `DATABASE_URL` | Required for Prisma CLI and the Nest API. The sample connects to PostgreSQL on `127.0.0.1:5433`. |
+| `PORT`, `CORS_ORIGIN` | API port (default 3001) and allowed web origin (default `http://localhost:3000`). |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Required JWT signing secret and token lifetime (default `24h`). |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Initial Super Admin details used by the seed. Use the first two for first-time sign-in. |
+| `STORAGE_ADAPTER` | Use `local`. S3 is a stub. |
+| `STORAGE_PATH`, `STORAGE_PUBLIC_URL` | File root and public upload URL base. Default from the API workspace is `../../storage` and `http://localhost:<PORT>/uploads`. |
+| `MAX_UPLOAD_SIZE_MB` | Image limit, default 10 MB. PDF and multipart limits are set separately in code. |
+| `TRUST_PROXY`, `THROTTLE_SKIP_PRIVATE_IPS` | Compose supplies these for Caddy and internal server-side API requests. |
+| `BACKUP_PATH` | Reserved for the planned app-managed backup workflow. |
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `NODE_ENV` | No | development | Environment mode |
+## Web
 
-## Backend (`apps/api`)
+| Variable | Use |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | Browser API URL, default `http://localhost:3001/api/v1`. |
+| `NEXT_PUBLIC_SITE_URL` | Site origin used by canonical metadata and the sitemap, default `http://localhost:3000`. |
+| `API_INTERNAL_URL` | Optional server-to-server API URL. Compose uses `http://api:3001/api/v1`. |
+| `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | Optional. Enables the AdSense script and account metadata. Update the publisher entry in [the static ads.txt file](../../apps/web/public/ads.txt) separately. |
+| `CONTACT_EMAIL` | Optional public inbox displayed on the Contact page. Set it to a real address that accepts reader and partnership inquiries. |
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
-| `JWT_SECRET` | Yes | — | Secret for signing JWT tokens |
-| `JWT_EXPIRES_IN` | No | 24h | Token expiration |
-| `PORT` | No | 3001 | API server port |
-| `CORS_ORIGIN` | Yes | http://localhost:3000 | Allowed frontend origin |
-| `STORAGE_ADAPTER` | No | local | `local` or `s3` |
-| `STORAGE_PATH` | Yes* | ./storage | Local upload directory (*required if local) |
-| `STORAGE_PUBLIC_URL` | No | http://localhost:3001/uploads | Base URL for media |
-| `MAX_UPLOAD_SIZE_MB` | No | 10 | Max upload size |
-| `BACKUP_PATH` | No | ./backups | Temp backup directory |
-| `ADMIN_EMAIL` | Yes | — | Initial Super Admin email (seed) |
-| `ADMIN_PASSWORD` | Yes | — | Initial Super Admin password (seed) |
-
-## Frontend (`apps/web`)
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | Yes | http://localhost:3001/api/v1 | Backend API base URL |
-| `NEXT_PUBLIC_SITE_URL` | No | http://localhost:3000 | Public site URL (for SEO/sitemap) |
-
-## Phase 2 Variables (Not Used Yet)
-
-| Variable | Description |
-|---|---|
-| `AWS_S3_BUCKET` | S3 bucket name |
-| `AWS_REGION` | AWS region |
-| `AWS_ACCESS_KEY_ID` | AWS credentials |
-| `AWS_SECRET_ACCESS_KEY` | AWS credentials |
-| `REDIS_URL` | Redis for BullMQ |
-| `OPENAI_API_KEY` | OpenAI for AI posting |
-| `GEMINI_API_KEY` | Gemini alternative |
-
-## Security Rules
-
-- Never commit `.env` files to git
-- Never expose `JWT_SECRET` or DB credentials to frontend
-- Use strong random values for `JWT_SECRET` in production
-
-## Related Documents
-
-- [local-setup.md](./local-setup.md)
-- [../architecture/security-architecture.md](../architecture/security-architecture.md)
+The production web image receives `NEXT_PUBLIC_*` values at build time. Rebuild the web image when they change. See [server deployment](../operations/server-deployment-guide.md).

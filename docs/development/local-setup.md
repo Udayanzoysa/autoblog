@@ -1,111 +1,73 @@
 # Local Development Setup
 
-## Status
+Use a current Node.js 22.x release, npm, and either Docker Compose or the Windows x64 portable PostgreSQL setup. The steps run from the repository root. The API requires the [storage module](../../apps/api/src/storage/), which is present in this checkout but absent from the current Git commit. Use this workspace or a revision that includes it.
 
-Fully working. The database is running, migrations are applied, seed data is loaded, and the login flow is verified end to end.
+## Configure the workspace
 
-## Prerequisites
+Create the following files on a fresh setup. Keep your existing local configuration on subsequent runs.
 
-- Node.js 20+
-- Git
-- Docker Desktop *(optional — not used by the default setup)*
+| File | Source or contents |
+| --- | --- |
+| `.env` | Copy [the root template](../../.env.example) for the Docker database. |
+| `apps/api/.env` | Copy [the API template](../../apps/api/.env.example) and match `DATABASE_URL` to the database you start. |
+| `apps/web/.env` | Optional with default ports. For a custom setup, set `NEXT_PUBLIC_API_URL` to the browser-facing API base, including `/api/v1`, and `NEXT_PUBLIC_SITE_URL` to the web origin. |
 
-## Why Not Docker
+See [environment variables](./environment-variables.md) for storage, port changes, and AdSense settings.
 
-Docker Desktop on Windows Home editions requires the WSL 2 backend, because Hyper-V is unavailable there. On a machine without WSL installed, `docker compose up` fails with:
-
-```text
-Error response from daemon: Docker Desktop is unable to start
+```sh
+npm ci
 ```
 
-Rather than require an administrator install and a reboot, the default local database is a **portable PostgreSQL 16** instance in `.postgres/`. It runs entirely from the user profile, needs no elevation, and is gitignored.
+## Start PostgreSQL
 
-`docker-compose.yml` is still maintained for anyone on a Docker-capable machine — use `npm run db:up:docker`.
+Choose one database. Both paths can use port 5433 with the default templates.
 
-## Port 5433, Not 5432
+| Database | First run | Daily start |
+| --- | --- | --- |
+| Windows x64 portable PostgreSQL 16 | `node scripts/pg.mjs setup` downloads the binaries, initializes the database, and starts it. | `npm run db:up` |
+| PostgreSQL 16 in Docker | `npm run db:up:docker` starts the database from the root Compose file. | `npm run db:up:docker` |
 
-Port 5432 is reserved at the system level on the primary development machine and refuses to bind:
+The portable script takes `POSTGRES_*` overrides from the shell. Docker Compose uses the root `.env`.
 
-```text
-could not bind IPv4 address "127.0.0.1": Permission denied
-```
+## Prepare the database and start the apps
 
-Nothing is listening on it and `netsh` shows no exclusion range, so the reservation is invisible without elevation. The portable instance uses **5433** to sidestep it. If 5432 is free on your machine, change `port` in `.postgres/data/postgresql.conf` and the `DATABASE_URL` in `apps/api/.env` to match.
-
-## First-Time Setup
-
-```bash
-# 1. Copy environment files
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
-
-# 2. Install dependencies
-npm install
-
-# 3. Download PostgreSQL, initialize the data directory, create the database
-node scripts/pg.mjs setup
-
-# 4. Apply migrations
+```sh
 npm run db:migrate
-
-# 5. Seed the Super Admin and default categories
+npm run db:generate -w @autoblog/api
 npm run db:seed
+```
 
-# 6. Start the API (terminal 1)
+Use the full seed on a fresh development database. It creates a Super Admin and WalletBriefly demo content, and it can overwrite selected branding and category fields and remove old demo records. See [migrations and seed](../database/migrations.md).
+
+Start each app in its own terminal.
+
+```sh
 npm run dev:api
+```
 
-# 7. Start the web app (terminal 2)
+```sh
 npm run dev:web
 ```
 
-Step 3 downloads roughly 300 MB and takes a few minutes. It only runs once.
+| Service | Address |
+| --- | --- |
+| Public site | [http://localhost:3000](http://localhost:3000) |
+| Admin login | [http://localhost:3000/admin/login](http://localhost:3000/admin/login) |
+| API health | [http://localhost:3001/api/v1/health](http://localhost:3001/api/v1/health) |
+| PostgreSQL | `127.0.0.1:5433` with the default setup |
 
-## Daily Use
-
-```bash
-npm run db:up      # Start the database
-npm run dev:api    # Terminal 1
-npm run dev:web    # Terminal 2
-npm run db:down    # Stop the database when finished
-```
-
-## URLs
-
-| Service | URL |
-|---|---|
-| Public site | http://localhost:3000 |
-| Admin portal | http://localhost:3000/admin |
-| Admin login | http://localhost:3000/admin/login |
-| API | http://localhost:3001/api/v1 |
-| Health check | http://localhost:3001/api/v1/health |
-| PostgreSQL | 127.0.0.1:5433 |
-
-## First Login
-
-Use the credentials from `apps/api/.env`:
-
-```env
-ADMIN_EMAIL=admin@autoblog.local
-ADMIN_PASSWORD=ChangeMe123!
-```
-
-Six failed attempts within a minute triggers a `429` — this is the BR-009 rate limit working as intended. Wait a minute and retry.
+Sign in using the account seeded from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the API environment.
 
 ## Troubleshooting
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `could not bind IPv4 address ... Permission denied` | The configured port is reserved | Change `port` in `.postgres/data/postgresql.conf` and `DATABASE_URL` to match |
-| `Docker Desktop is unable to start` | WSL 2 not installed on a Home edition | Use the portable database, or run `wsl --install` as administrator and reboot |
-| `P1012: datasource property url is no longer supported` | `url` was added back to `schema.prisma` | Keep the URL in `prisma.config.ts` only |
-| `PrismaClientInitializationError` on startup | Database is not running | `npm run db:up` |
-| Login returns 401 with correct credentials | Seed has not run | `npm run db:seed` |
-| Login returns 429 | BR-009 rate limit, 5 attempts per minute | Wait 60 seconds |
-| API build fails with TS1272 | Interface used in a decorated parameter | Change to `import type` |
+| Symptom | Where to look |
+| --- | --- |
+| API compilation reports missing storage imports | Confirm `apps/api/src/storage/` is included in the checkout. |
+| Prisma client has not been generated | Run `npm run db:generate -w @autoblog/api`. |
+| Health shows `database: disconnected` | Confirm PostgreSQL is running, then compare the host, port, database, and credentials in `DATABASE_URL` with the database configuration. |
+| The web app cannot reach the API | Check that the API is running and that `NEXT_PUBLIC_API_URL`, `PORT`, and `CORS_ORIGIN` agree with the two server addresses. |
+| Login returns 401 or 429 | For 401, check that the seed created the account and that it is active. For 429, allow the one-minute login rate-limit window to expire. |
+| Uploaded images fail to load after an origin change | Inspect the stored media URL and `STORAGE_PUBLIC_URL`. The URL is saved when the asset is created. |
+| Docker is unavailable on Windows | Use the portable database script. |
 
-## Related Documents
-
-- [environment-variables.md](./environment-variables.md)
-- [common-commands.md](./common-commands.md)
-- [../handover/current-implementation-state.md](../handover/current-implementation-state.md)
+See [common commands](./common-commands.md) for service management and [testing](./testing-guide.md) for the API smoke test.

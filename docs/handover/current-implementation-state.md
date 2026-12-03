@@ -1,148 +1,42 @@
-# Current Implementation State
+# Implementation Map
 
-## Last Updated
+## Public site
 
-2026-08-08
+| Route | Behavior |
+| --- | --- |
+| `/` | Published article feed with a featured story and pagination |
+| `/blog/[slug]` | Published article, table of contents where applicable, related articles, and SEO |
+| `/category/[slug]` | Category details and paginated published posts |
+| `/about`, `/contact`, `/privacy-policy`, `/terms` | Editorial information and policy pages |
+| `/sitemap.xml`, `/robots.txt`, `/ads.txt` | Crawler and publisher entry points |
+| `/search` | Placeholder page for planned public search |
 
-## Summary
+The [public route group](../../apps/web/src/app/(public)/) has the page implementations. The [content API client](../../apps/web/src/lib/content-api.ts) reads public content without a persistent fetch cache, so the next request reflects publish and unpublish actions. [SEO helpers](../../apps/web/src/lib/seo.ts) build metadata and structured data. The [redirect middleware](../../apps/web/src/middleware.ts) sends HTTP 301s to renamed article and category URLs.
 
-Milestones 0–5 are implemented and **verified against a running stack**: scaffolding, auth, Categories/Blog Posts, Media, Users admin UI, Site Settings, and the TechDiscourse public redesign with demo seed content. An author can sign in, tune brand/theme, publish posts with images, and see them on the redesigned public site. What remains for Phase 1 is search, advertisements, and backup.
+## Admin portal
 
-The local database is a portable PostgreSQL 16 instance on **port 5433**, not Docker — see [../changelog/known-issues.md](../changelog/known-issues.md).
+| Route | Who can use it | Purpose |
+| --- | --- | --- |
+| `/admin/login` | Staff with an active account | Sign in |
+| `/admin` | Blogger and Super Admin | Editorial dashboard |
+| `/admin/posts`, `/admin/posts/new`, `/admin/posts/[id]` | Blogger and Super Admin | Filter, edit, publish, unpublish, and delete posts |
+| `/admin/categories` | Blogger and Super Admin | Manage categories and category SEO |
+| `/admin/media` | Blogger and Super Admin | Upload, browse, and delete assets |
+| `/admin/users` | Super Admin | Manage staff accounts |
+| `/admin/settings` | Super Admin | Configure branding, theme, layout widgets, and SEO defaults |
 
-## What Exists
+The [admin route group](../../apps/web/src/app/admin/) and [admin API client](../../apps/web/src/lib/admin-api.ts) implement the portal. The browser stores the JWT locally and validates the session with `/auth/me` on load. The API checks that the user is still active on each authenticated request. Bloggers share access to the editorial resources. The [REST API reference](../api/overview.md) lists the role gates.
 
-| Item | Path | Status |
-|---|---|---|
-| Full SRS | `docs/SRS.md` | Complete |
-| Project wiki | `docs/` | Complete |
-| ADRs | `docs/decisions/` | 5 decisions recorded |
-| npm workspaces monorepo | `package.json` | Working |
-| Portable PostgreSQL 16 | `.postgres/` (gitignored) | Running on port 5433 |
-| Database control script | `scripts/pg.mjs` | `setup`, `start`, `stop`, `status` |
-| PostgreSQL compose file | `docker-compose.yml` | Maintained but unusable here (no WSL 2) |
-| NestJS API | `apps/api/` | Builds, lints clean, running |
-| Next.js web app | `apps/web/` | Builds, lints clean, running |
-| Prisma schema (+ SiteSettings) | `apps/api/prisma/schema.prisma` | Migrated |
-| Initial migration | `apps/api/prisma/migrations/20260727225819_init/` | Applied |
-| Seed script | `apps/api/prisma/seed.ts` | Executed |
+## Editorial and data rules
 
-## Implemented Modules
+| Area | Behavior | Source |
+| --- | --- | --- |
+| Public visibility | Public post queries return published content only. A draft or missing slug returns 404. Public post responses omit the internal `source` field. | [Post service](../../apps/api/src/blog-posts/blog-posts.service.ts) |
+| Publishing | A post must have at least one category to publish. Unpublishing returns it to draft, and republication preserves the first `publishedAt`. | [Post service](../../apps/api/src/blog-posts/blog-posts.service.ts) |
+| Rich text | The API sanitizes editor HTML before saving. | [Content sanitizer](../../apps/api/src/common/utils/sanitize-content.ts) |
+| Categories and URLs | Post and category slugs are unique within their entity type. Explicit renames record redirects. A category used by a published post cannot be deleted. | [Schema](../../apps/api/prisma/schema.prisma), [category service](../../apps/api/src/categories/categories.service.ts), [redirect service](../../apps/api/src/slug-redirects/slug-redirects.service.ts) |
+| Media | The API accepts supported image formats and PDF. Files get generated storage keys. A file used as the featured image of a published post is protected from deletion. | [Media service](../../apps/api/src/media/media.service.ts), [storage service](../../apps/api/src/storage/storage.service.ts) |
+| Site settings | The settings service reads or creates the row with key `default`. It can reference media for the logo, favicon, and social preview image. | [Settings service](../../apps/api/src/site-settings/site-settings.service.ts) |
+| Audit logs | Internal records cover login outcomes and selected changes to posts, users, and media. | [Audit service](../../apps/api/src/audit-logs/audit-log.service.ts) |
 
-| Module | Backend | Frontend | Tests |
-|---|---|---|---|
-| Prisma / database | `src/prisma/` | — | Not started |
-| Authentication | `src/auth/` | `/admin/login` | Not started |
-| Users | `src/users/` | `/admin/users` | Not started |
-| Categories | `src/categories/` | `/admin/categories` | Not started |
-| Blog Posts | `src/blog-posts/` | `/admin/posts`, `/admin/posts/new`, `/admin/posts/[id]` | Not started |
-| Media | `src/media/` + `src/storage/` | `/admin/media`, MediaPicker | Not started |
-| Site Settings | `src/site-settings/` | `/admin/settings` | Not started |
-| Audit Logs (logins, posts, users, media) | `src/audit-logs/` | — | Not started |
-| Health check | `src/health/` | — | e2e smoke test |
-| Admin shell + auth guard | — | `src/components/admin/` | Not started |
-| Rich text editor (TipTap) | — | `src/components/admin/RichTextEditor.tsx` | Not started |
-| Public website (TechDiscourse redesign) | — | `src/app/(public)/`, `src/components/public/` | Not started |
-| SEO | `src/slug-redirects/` | `middleware.ts`, `sitemap.ts`, `robots.ts`, `lib/seo.ts`, admin `SeoFields` | Done |
-
-### Web app layout
-
-| Path | Purpose |
-|---|---|
-| `src/app/(public)/` | Public route group — shared header/footer, home, article, category |
-| `src/app/admin/` | Admin portal, outside the public group so it has no public chrome |
-| `src/components/public/` | `SiteHeader`, `SiteFooter`, `PostCard`, `Pagination` |
-| `src/components/admin/` | Admin shell, auth provider, editor, shared UI primitives |
-| `src/lib/content-api.ts` | Server-side reads of the public API |
-| `src/lib/admin-api.ts` | Token-authenticated reads and writes of the admin API |
-
-## Not Yet Implemented
-
-| Module | Status |
-|---|---|
-| Search | Not started — no search UI either |
-| Advertisements | Schema only — no slot components or public sidebar |
-| Backup | Schema only |
-| AI Agent (Phase 2) | Specified, not started |
-
-## Working Endpoints
-
-| Method | Path | Auth | Notes |
-|---|---|---|---|
-| GET | `/api/v1/health` | Public | Reports database connectivity |
-| POST | `/api/v1/auth/login` | Public | Rate limited to 5/min per IP |
-| POST | `/api/v1/auth/logout` | JWT | Client-side token clear |
-| GET | `/api/v1/auth/me` | JWT | Current user profile |
-| GET/POST | `/api/v1/admin/users` | Super Admin | List and create |
-| GET/PUT/DELETE | `/api/v1/admin/users/:id` | Super Admin | Read, update, delete |
-| GET | `/api/v1/categories` | Public | Includes `publishedPostCount` |
-| GET | `/api/v1/categories/:slug` | Public | 404 when unknown |
-| GET | `/api/v1/categories/:slug/posts` | Public | Paginated published posts |
-| GET | `/api/v1/posts` | Public | Paginated; `category` filter |
-| GET | `/api/v1/posts/:slug` | Public | Published only (BR-001) |
-| GET/POST | `/api/v1/admin/categories` | JWT | List and create |
-| GET/PUT/DELETE | `/api/v1/admin/categories/:id` | JWT | Delete blocked while in use |
-| GET/POST | `/api/v1/admin/posts` | JWT | All statuses; `status`, `category`, `search` filters |
-| GET/PUT/DELETE | `/api/v1/admin/posts/:id` | JWT | Read, update, delete |
-| PATCH | `/api/v1/admin/posts/:id/publish` | JWT | Requires ≥ 1 category (BR-002) |
-| PATCH | `/api/v1/admin/posts/:id/unpublish` | JWT | Returns to DRAFT, keeps `publishedAt` |
-
-## Working Web Routes
-
-| Path | Auth | Notes |
-|---|---|---|
-| `/` | Public | Paginated list of published posts, nine per page |
-| `/blog/[slug]` | Public | Full article, SEO metadata, JSON-LD; 404 unless published |
-| `/category/[slug]` | Public | Posts in the category, paginated |
-| `/sitemap.xml` | Public | Homepage, categories, and every published post |
-| `/robots.txt` | Public | Disallows `/admin`, points at the sitemap |
-| `/admin/login` | Public | Stores the JWT client-side |
-| `/admin` | JWT | Dashboard with published, draft, and category counts |
-| `/admin/posts` | JWT | Status filter, search, pagination, publish/unpublish/delete |
-| `/admin/posts/new` | JWT | Editor for a new post |
-| `/admin/posts/[id]` | JWT | Editor for an existing post |
-| `/admin/categories` | JWT | Create, edit, delete |
-
-## Verified Behaviour
-
-Confirmed by live request against the running API and web app:
-
-- Health endpoint reports `database: connected`
-- Login issues a JWT for the seeded Super Admin
-- Wrong password and unknown email return byte-identical 401 responses
-- Protected routes reject requests without a token
-- `passwordHash` never appears in a response body
-- The 6th login attempt within a minute returns 429 (BR-009)
-- `audit_logs` records `LOGIN_SUCCESS` and `LOGIN_FAILED`; throttled requests are correctly absent
-- Publishing without a category returns 400 with a `categoryIds` detail (BR-002)
-- `publishedAt` is set on first publish and preserved on re-publish
-- `<script>` is stripped from post content on write; `target` links gain `rel="noopener noreferrer"`
-- A draft fetched by its public slug returns 404 (BR-001)
-- `source` is absent from public post responses (BR-AI-007)
-- A duplicate post slug returns 409 `SLUG_CONFLICT` (BR-003)
-- Deleting a category used by a published post returns 409 `CATEGORY_IN_USE`
-- A draft article opened on the public site returns 404
-- Publishing a post makes it appear on the homepage on the next request
-- Unpublishing removes it from both the homepage and its article URL immediately
-- A `<script>` in post content never reaches the rendered page
-- Article pages carry a unique title, custom meta description, and canonical link
-- Article pages emit JSON-LD `Article`, identical regardless of source (BR-AI-013)
-- `sitemap.xml` lists the published article and its category
-- `robots.txt` disallows `/admin`
-- `tsc --noEmit` and ESLint are both clean across `apps/web`
-
-## Getting Running
-
-```bash
-npm run db:up      # start the portable database
-npm run dev:api    # terminal 1
-npm run dev:web    # terminal 2
-```
-
-On a fresh clone, run `node scripts/pg.mjs setup` first.
-
-## Related Documents
-
-- [ai-context.md](./ai-context.md)
-- [next-steps.md](./next-steps.md)
-- [../changelog/current-status.md](../changelog/current-status.md)
+See [database migrations](../database/migrations.md) for schema changes, the [testing guide](../development/testing-guide.md) for verification commands, and [current status](../changelog/current-status.md) for open work.

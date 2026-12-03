@@ -2,12 +2,11 @@
 
 ## Status
 
-Implemented for Phase 1 core tables plus `site_settings` and `slug_redirects`.
-Advertisements and backup tables remain designed-only.
+The current schema includes Phase 1 core tables, `site_settings`, and `slug_redirects`. The initial migration also creates the advertisements and backup tables for planned application modules. See the [Prisma schema](../../apps/api/prisma/schema.prisma) for the full model definitions.
 
 ## Database
 
-PostgreSQL 14+
+PostgreSQL 16
 
 ## Entity List
 

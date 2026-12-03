@@ -2,7 +2,10 @@
 
 ## Status
 
-Planned — not configured.
+Implemented — live in production:
+- **Frontend (`apps/web`)**: Hosted on Vercel at `https://www.walletbriefly.com` — see **[vercel-contabo.md](./vercel-contabo.md)**.
+- **Backend API & Uploads (`apps/api`, PostgreSQL, Caddy)**: Hosted on Contabo (`77.216.165.57`) at `https://api.walletbriefly.com`, synced with GitHub (`origin/main`) in `/opt/autoblog`.
+- **Full Master Manual & Single-VPS Guide**: See **[../KNOWLEDGE_BASE.md](../KNOWLEDGE_BASE.md)** and **[server-deployment-guide.md](./server-deployment-guide.md)**.
 
 ## Production Checklist
 

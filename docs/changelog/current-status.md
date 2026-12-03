@@ -1,66 +1,26 @@
 # Current Project Status
 
-## Last Updated
+Reviewed against the working tree on **2026-12-04**.
 
-2026-08-10
+## Implemented
 
-## Current Phase
+- Public site branded as WalletBriefly by default, with article and category feeds, editorial and policy pages, canonical URLs, social metadata, structured data, and sitemap generation.
+- JWT sign-in and role-based access to the admin portal. Posts, categories, and the media library are available to staff. User management and the branding, theme, and SEO studio require Super Admin.
+- Editorial draft, publish, and unpublish workflows, with rich text editing, media selection, and permanent redirects for renamed slugs.
+- Prisma migrations, demo seed, local media storage, and internal audit records for selected actions.
+- Conditional AdSense script and account metadata. The checked-in `ads.txt` asset has a placeholder publisher ID.
 
-Phase 1 implementation — Milestones 0–6 complete
+## Open work
 
-## Currently Working On
+- Public search. The `/search` page is a placeholder. The admin post list has its own search filter.
+- Configurable ad slots, app-managed backups, newsletter signup, and broader automated coverage.
+- Phase 2 AI generation, scheduled posting, queue workers, and RSS ingestion.
+- Production S3 uploads. The adapter interface is present and the S3 adapter is a stub.
 
-- Nothing in progress
+## Checkout and deployment status
 
-## Completed Recently
+The current commit imports storage files that it does not track, so a fresh checkout needs those files before the API will build. See [local setup](../development/local-setup.md). The production Compose assets and [server deployment guide](../operations/server-deployment-guide.md) are also currently untracked.
 
-- Google-friendly SEO: admin fields, slug 301s, metadata/JSON-LD, sitemap `lastModified`
-- Public TechDiscourse redesign + Site Settings (admin + public API)
-- Demo seed posts with featured images
-- `MediaModule` + Users admin UI
+WalletBriefly serves its frontend on Vercel and its HTTPS API, database, and uploads on Contabo. The apex redirects to `www`. See the [split deployment runbook](../operations/vercel-contabo.md).
 
-## Verified Behaviour
-
-| Check | Result |
-|---|---|
-| `GET /health` | `{"status":"ok","database":"connected"}` |
-| Login with correct credentials | 200, JWT issued, role `SUPER_ADMIN` |
-| Wrong password vs unknown email | Identical 401 `INVALID_CREDENTIALS` — no account enumeration |
-| Draft fetched by public slug | 404 — indistinguishable from a missing post (BR-001) |
-| Publish / unpublish | Homepage and article URL update immediately |
-| `GET /settings` | Returns TechDiscourse defaults (or admin overrides) |
-| `PUT /admin/settings` accent change | Reflected on public homepage CSS variables after refresh |
-| Seeded demo posts | Homepage hero + cards with `/uploads` images |
-| Article page | Hero, breadcrumbs, related list, sidebar widgets |
-| `/admin/settings` | Super Admin only; brand/theme/buttons/sidebar/SEO form |
-| Image upload + `GET /uploads/...` | 200 |
-| Delete media featured on published post | `409 MEDIA_IN_USE` |
-| Home/category/article SEO fields | Emitted in `<head>` + JSON-LD |
-| Renamed post/category slug | Old URL 301s via `SlugRedirect` |
-
-## Blocked
-
-- Nothing
-
-## Pending
-
-### Phase 1 — Remaining
-- [ ] Search module (header input is a stub → `/search`)
-- [ ] Advertisements module and real ad slots
-- [ ] Backup module and its admin page
-- [ ] Tests
-- [ ] Optional: TipTap PDF/attachment embeds
-
-### Phase 2 — AI Agent (Specified, Not Started)
-- [ ] Redis + BullMQ infrastructure
-- [ ] AI Agent module (topic config, cluster generation)
-- [ ] Content Quality module (humanization pipeline, quality gate)
-- [ ] Author persona system
-- [ ] Banned phrase blocklist + human-likeness scoring
-- [ ] Cron publishing scheduler with publish jitter
-- [ ] LLM provider abstraction (OpenAI/Gemini)
-- [ ] Public API strips `source` field — no AI markers in HTML
-
-## Known Issues
-
-See [known-issues.md](./known-issues.md).
+See the [implementation map](../handover/current-implementation-state.md) for entry points and the [pending feature list](./pending-features.md) for more detail.

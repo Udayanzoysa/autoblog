@@ -11,6 +11,14 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
 
+  // Behind a reverse proxy (Caddy in production) the real client IP arrives in
+  // X-Forwarded-For. Trusting private/loopback hops keeps rate limiting per
+  // client instead of per proxy. Example: TRUST_PROXY="loopback, uniquelocal".
+  const trustProxy = config.get<string>('TRUST_PROXY');
+  if (trustProxy) {
+    app.set('trust proxy', trustProxy);
+  }
+
   app.setGlobalPrefix('api/v1');
 
   // Images are loaded by the Next.js origin on a different port, so CORP must

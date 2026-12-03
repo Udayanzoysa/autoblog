@@ -9,8 +9,9 @@ out/
 .env.*.local
 !.env.example
 
-storage/
-backups/
+# Runtime data at repo root only (apps/api/src/storage is source code!)
+/storage/
+/backups/
 
 # Portable PostgreSQL (binaries + data directory)
 .postgres/

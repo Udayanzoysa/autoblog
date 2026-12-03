@@ -42,6 +42,7 @@ Binding to `127.0.0.1:5432` returns `EACCES` even though nothing is listening on
 | `react-hooks/set-state-in-effect` in `AuthProvider` | Removed the synchronous cached-user read | 2026-07-27 |
 | No database available | Portable PostgreSQL 16 in `.postgres/`, managed by `scripts/pg.mjs` | 2026-07-28 |
 | Login rate limit never triggered | `@Throttle` referenced a throttler named `login` that was not configured; changed to `default` | 2026-07-28 |
+| Fresh checkout lacked `apps/api/src/storage/` | Anchored `/storage/` in `.gitignore` and committed `apps/api/src/storage/` | 2026-12-04 |
 
 ---
 

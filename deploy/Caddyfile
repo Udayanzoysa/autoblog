@@ -1,0 +1,31 @@
+# AutoBlog reverse proxy
+# SITE_ADDRESS=":80"            -> plain HTTP on the server IP (default)
+# SITE_ADDRESS="blog.example.com" -> automatic HTTPS via Let's Encrypt
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Uploaded media is served by the API outside /api/v1
+	@backend path /api/* /uploads/*
+	handle @backend {
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy api:3001
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

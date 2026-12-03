@@ -50,6 +50,8 @@ const nextConfig: NextConfig = {
     // Required in Next 16 when the media API is on localhost / a private IP.
     dangerouslyAllowLocalIP: isLocalApi,
   },
+  // Docker uses the standalone server. Vercel packages the Next.js build itself.
+  output: process.env.VERCEL === "1" ? undefined : "standalone",
   poweredByHeader: false,
   compress: true,
 };

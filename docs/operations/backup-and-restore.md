@@ -1,62 +1,26 @@
 # Backup and Restore
 
-## Status
+A complete backup includes a PostgreSQL dump and a separate copy of the upload directory. PostgreSQL contains the media records and URLs, and local storage contains the file contents. For production Compose, follow the [server backup commands](./server-deployment-guide.md#backups) for the database and the `storage_data` volume.
 
-Planned — backup module not implemented.
+## Back up a local instance
 
-## On-Demand Backup (Admin)
+Use PostgreSQL client tools. This example assumes the default local database address and name. Adjust the connection flags for your environment.
 
-Super Admin triggers backup via admin portal or API:
-
-```http
-POST /api/v1/admin/backup
-Authorization: Bearer <token>
+```sh
+pg_dump -h 127.0.0.1 -p 5433 -U autoblog -d autoblog -Fc -f autoblog.dump
 ```
 
-Download:
+Copy the directory configured by `STORAGE_PATH`, which defaults to the repository's `storage/` directory when launched via the API workspace scripts. Store the copy alongside its database dump.
 
-```http
-GET /api/v1/admin/backup/:id/download
-Authorization: Bearer <token>
+## Verify a restore locally
+
+Create an empty database and restore the dump into it. The example assumes the local PostgreSQL role can create databases.
+
+```sh
+createdb -h 127.0.0.1 -p 5433 -U autoblog autoblog_restore
+pg_restore -h 127.0.0.1 -p 5433 -U autoblog -d autoblog_restore autoblog.dump
 ```
 
-See [../workflows/database-backup.md](../workflows/database-backup.md).
+Point a local API instance at that database and the restored media directory. Check `/api/v1/health`, open a published post, and verify that its upload URL serves the restored file.
 
-## Manual Backup (Development)
-
-```bash
-pg_dump $DATABASE_URL > autoblog-backup-$(date +%Y%m%d).sql
-```
-
-## Restore Procedure
-
-```bash
-# 1. Stop API to prevent writes
-# 2. Restore database
-psql $DATABASE_URL < autoblog-backup-20260727.sql
-
-# 3. Restart API
-# 4. Verify health check
-curl http://localhost:3001/api/v1/health
-```
-
-## Media Files
-
-Database backup does **not** include uploaded media files.
-
-Media backup strategy:
-
-- Copy `storage/` directory separately
-- Or migrate to S3 (Phase 2) with bucket versioning
-
-## Production Recommendations
-
-- Schedule automated daily PostgreSQL backups (cron or managed DB backups)
-- Store backups off-server (separate disk or cloud storage)
-- Test restore procedure quarterly
-- Define RPO/RTO targets before production launch
-
-## Related Documents
-
-- [../modules/backup.md](../modules/backup.md)
-- [../workflows/database-backup.md](../workflows/database-backup.md)
+The [backup module specification](../modules/backup.md) and [admin backup workflow](../workflows/database-backup.md) describe the planned in-app backup controls.

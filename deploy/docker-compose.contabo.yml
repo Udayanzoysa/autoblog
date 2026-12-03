@@ -1,0 +1,68 @@
+# Backend-only stack for the Vercel front end.
+# Run with: docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env up -d --build --wait
+name: autoblog
+
+services:
+  postgres:
+    extends:
+      file: docker-compose.prod.yml
+      service: postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+
+  api:
+    extends:
+      file: docker-compose.prod.yml
+      service: api
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deploy/.env}
+      CORS_ORIGIN: ${FRONTEND_URL:-https://walletbriefly.com}
+      STORAGE_PUBLIC_URL: https://${API_HOST:-api.walletbriefly.com}/uploads
+      THROTTLE_SKIP_PRIVATE_IPS: "false"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3001/api/v1/health')
+          .then(async response => {
+            const { status, database } = await response.json();
+            if (!response.ok || status !== 'ok' || database !== 'connected') process.exitCode = 1;
+          })
+          .catch(() => { process.exitCode = 1; });
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: autoblog-caddy
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_HOST: ${API_HOST:-api.walletbriefly.com}
+    volumes:
+      - ./Caddyfile.contabo:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+# Keep these names aligned with docker-compose.prod.yml to reuse existing data.
+networks:
+  internal:
+    name: autoblog_internal
+
+volumes:
+  postgres_data:
+  storage_data:
+  backup_data:
+  caddy_data:
+  caddy_config:
