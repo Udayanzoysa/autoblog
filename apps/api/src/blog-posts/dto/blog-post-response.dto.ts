@@ -23,6 +23,7 @@ export class PublicPostSummaryDto {
   categories!: PostCategorySummaryDto[];
   author!: PostAuthorSummaryDto;
   publishedAt!: Date | null;
+  updatedAt!: Date;
 }
 
 export class PublicPostDetailDto extends PublicPostSummaryDto {
@@ -30,7 +31,6 @@ export class PublicPostDetailDto extends PublicPostSummaryDto {
   metaTitle!: string | null;
   metaDescription!: string | null;
   metaKeywords!: string[];
-  updatedAt!: Date;
 }
 
 export class AdminPostResponseDto {

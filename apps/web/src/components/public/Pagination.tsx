@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { paginatedPath } from '@/lib/seo';
 
 interface PaginationProps {
   page: number;
@@ -12,9 +13,6 @@ export function Pagination({ page, totalPages, basePath }: PaginationProps) {
     return null;
   }
 
-  const href = (target: number) =>
-    target === 1 ? basePath : `${basePath}?page=${target}`;
-
   const linkClass =
     'inline-flex min-h-11 items-center rounded-[var(--button-radius)] border border-[color-mix(in_srgb,var(--text)_14%,transparent)] px-4 py-2 text-sm text-[var(--text)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]';
   const disabledClass =
@@ -26,7 +24,7 @@ export function Pagination({ page, totalPages, basePath }: PaginationProps) {
       aria-label="Pagination"
     >
       {page > 1 ? (
-        <Link href={href(page - 1)} className={linkClass} rel="prev">
+        <Link href={paginatedPath(basePath, page - 1)} className={linkClass} rel="prev">
           Previous
         </Link>
       ) : (
@@ -40,7 +38,7 @@ export function Pagination({ page, totalPages, basePath }: PaginationProps) {
       </span>
 
       {page < totalPages ? (
-        <Link href={href(page + 1)} className={linkClass} rel="next">
+        <Link href={paginatedPath(basePath, page + 1)} className={linkClass} rel="next">
           Next
         </Link>
       ) : (

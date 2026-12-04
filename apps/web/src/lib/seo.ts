@@ -19,6 +19,10 @@ export function absoluteUrl(path: string): string {
   return `${siteOrigin()}${normalized}`;
 }
 
+export function paginatedPath(basePath: string, page: number): string {
+  return page === 1 ? basePath : `${basePath}?page=${page}`;
+}
+
 export function buildPageMetadata(input: {
   title: string;
   description: string;

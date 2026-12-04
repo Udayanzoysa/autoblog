@@ -411,6 +411,7 @@ export class BlogPostsService {
       categories: this.toCategorySummaries(post),
       author: { name: post.author.name },
       publishedAt: post.publishedAt,
+      updatedAt: post.updatedAt,
     };
   }
 
@@ -421,7 +422,6 @@ export class BlogPostsService {
       metaTitle: post.metaTitle,
       metaDescription: post.metaDescription,
       metaKeywords: this.asStringArray(post.metaKeywords),
-      updatedAt: post.updatedAt,
     };
   }
 

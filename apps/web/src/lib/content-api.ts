@@ -72,6 +72,7 @@ export interface PostSummary {
   categories: CategorySummary[];
   author: { name: string };
   publishedAt: string | null;
+  updatedAt?: string;
 }
 
 export interface PostDetail extends PostSummary {
@@ -95,6 +96,15 @@ export interface Paginated<T> {
 }
 
 export const POSTS_PER_PAGE = 7;
+
+export function parsePageNumber(value: string | string[] | undefined): number | null {
+  if (value === undefined) return 1;
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
+
+  const page = Number(value);
+  // Keep the API's Prisma row offset within the signed 32-bit integer range.
+  return page >= 1 && (page - 1) * POSTS_PER_PAGE <= 2_147_483_647 ? page : null;
+}
 
 async function getJson<T>(path: string): Promise<T | null> {
   // Read fresh on every request. A time-based cache would keep serving posts

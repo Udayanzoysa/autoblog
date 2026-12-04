@@ -8,18 +8,29 @@ import {
   getPosts,
   getPostsByCategory,
   getSettings,
+  parsePageNumber,
 } from '@/lib/content-api';
-import { buildPageMetadata, jsonLdScript, siteOrigin } from '@/lib/seo';
+import {
+  absoluteUrl,
+  buildPageMetadata,
+  jsonLdScript,
+  paginatedPath,
+  siteOrigin,
+} from '@/lib/seo';
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
 }
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: CategoryPageProps): Promise<Metadata> {
-  const { slug } = await params;
+  const [{ slug }, { page }] = await Promise.all([params, searchParams]);
+  const currentPage = parsePageNumber(page);
+  if (currentPage === null) notFound();
+
   const [category, settings] = await Promise.all([
     getCategoryBySlug(slug),
     getSettings(),
@@ -29,7 +40,8 @@ export async function generateMetadata({
     return { title: 'Category not found' };
   }
 
-  const title = category.metaTitle?.trim() || category.name;
+  const baseTitle = category.metaTitle?.trim() || category.name;
+  const title = currentPage === 1 ? baseTitle : `${baseTitle} – Page ${currentPage}`;
   const description =
     category.metaDescription?.trim() ||
     category.description ||
@@ -38,7 +50,7 @@ export async function generateMetadata({
   return buildPageMetadata({
     title,
     description,
-    path: `/category/${category.slug}`,
+    path: paginatedPath(`/category/${category.slug}`, currentPage),
     keywords: category.metaKeywords,
     imageUrl: settings.ogImageUrl ?? settings.logoUrl,
     siteName: settings.siteName,
@@ -50,7 +62,8 @@ export default async function CategoryPage({
   searchParams,
 }: CategoryPageProps) {
   const [{ slug }, { page }] = await Promise.all([params, searchParams]);
-  const currentPage = Math.max(1, Number(page) || 1);
+  const currentPage = parsePageNumber(page);
+  if (currentPage === null) notFound();
 
   const [settings, category, posts, latest] = await Promise.all([
     getSettings(),
@@ -59,7 +72,7 @@ export default async function CategoryPage({
     getPosts(1, 5),
   ]);
 
-  if (!category || !posts) {
+  if (!category || !posts || currentPage > Math.max(1, posts.meta.totalPages)) {
     notFound();
   }
 
@@ -76,7 +89,7 @@ export default async function CategoryPage({
         '@type': 'CollectionPage',
         name: category.metaTitle?.trim() || category.name,
         description,
-        url: `${origin}/category/${category.slug}`,
+        url: absoluteUrl(paginatedPath(`/category/${category.slug}`, currentPage)),
       },
       {
         '@type': 'BreadcrumbList',
