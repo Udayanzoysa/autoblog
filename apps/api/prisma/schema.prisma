@@ -33,6 +33,13 @@ enum PostSource {
   AI_GENERATED
 }
 
+enum EditorialStatus {
+  PENDING_REVIEW
+  APPROVED
+  PUBLISHED
+  MISSED
+}
+
 enum AdSlot {
   SIDEBAR
   BANNER
@@ -81,6 +88,7 @@ model User {
   media      MediaAsset[]
   backups    BackupLog[]
   auditLogs  AuditLog[]
+  editorialApprovals EditorialDraft[]
 
   @@index([email])
   @@map("users")
@@ -123,11 +131,66 @@ model BlogPost {
   author        User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
   featuredImage MediaAsset?    @relation(fields: [featuredImageId], references: [id], onDelete: SetNull)
   categories    PostCategory[]
+  editorialDraft EditorialDraft?
 
   @@index([slug])
   @@index([status, publishedAt(sort: Desc)])
   @@index([authorId])
   @@map("blog_posts")
+}
+
+model EditorialDraft {
+  id               String          @id @default(uuid()) @db.Uuid
+  externalId       String          @unique @map("external_id") @db.VarChar(255)
+  revision         Int             @default(1)
+  status           EditorialStatus @default(PENDING_REVIEW)
+  title            String          @db.VarChar(500)
+  slug             String          @unique @db.VarChar(500)
+  excerpt          String          @db.Text
+  content          String          @db.Text
+  metaTitle        String          @map("meta_title") @db.VarChar(255)
+  metaDescription  String          @map("meta_description") @db.VarChar(500)
+  categoryIds      String[]        @map("category_ids") @db.Uuid
+  sources          Json
+  imageBytes       Bytes?          @map("image_bytes")
+  imageFileName    String?         @map("image_file_name") @db.VarChar(255)
+  approvedById     String?         @map("approved_by_id") @db.Uuid
+  scheduledAt      DateTime?       @unique @map("scheduled_at") @db.Timestamptz(6)
+  publishedPostId  String?         @unique @map("published_post_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  approvedBy       User?                 @relation(fields: [approvedById], references: [id], onDelete: SetNull)
+  publishedPost    BlogPost?             @relation(fields: [publishedPostId], references: [id], onDelete: SetNull)
+  deliveries       EditorialDelivery[]
+  imageReplies     EditorialImageReply[]
+
+  @@index([status, scheduledAt])
+  @@map("editorial_drafts")
+}
+
+model EditorialDelivery {
+  draftId   String   @map("draft_id") @db.Uuid
+  revision  Int
+  recipient String   @db.VarChar(255)
+  threadId  String   @unique @map("thread_id") @db.VarChar(255)
+  messageId String   @unique @map("message_id") @db.VarChar(255)
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
+  draft     EditorialDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@id([draftId, revision, recipient])
+  @@map("editorial_deliveries")
+}
+
+model EditorialImageReply {
+  messageId String   @id @map("message_id") @db.VarChar(255)
+  draftId   String   @map("draft_id") @db.Uuid
+  hash      String   @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  draft     EditorialDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@unique([draftId, hash])
+  @@map("editorial_image_replies")
 }
 
 model PostCategory {

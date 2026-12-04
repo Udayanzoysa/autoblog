@@ -2,6 +2,7 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { json } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -20,6 +21,8 @@ async function bootstrap(): Promise<void> {
   }
 
   app.setGlobalPrefix('api/v1');
+  // Only the private Gmail attachment route needs space for base64 image bytes.
+  app.use('/api/v1/internal/editorial/images', json({ limit: '7mb' }));
 
   // Images are loaded by the Next.js origin on a different port, so CORP must
   // allow cross-origin embedding. Default helmet CORP is same-origin.

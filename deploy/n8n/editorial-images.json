@@ -1,0 +1,397 @@
+{
+  "name": "WalletBriefly | Attach images from draft review replies",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/5 * * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020000020000",
+      "name": "Schedule"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020000020200",
+      "name": "Run Manually"
+    },
+    {
+      "parameters": {
+        "url": "http://api:3001/api/v1/internal/editorial/reply-threads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020240020000",
+      "name": "Active Review Threads"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json.data;\nif (!Array.isArray(data)) throw new Error('Expected active review threads from the editorial API');\nreturn data.map(value => ({json: value, pairedItem: {item: 0}}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020480020000",
+      "name": "Split Review Threads"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://gmail.googleapis.com/gmail/v1/users/me/threads/\" + encodeURIComponent($json.threadId) }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "full"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020720020000",
+      "name": "Read Gmail Review Thread"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst inputs = $input.all();\nconst attachments = [];\nconst header = (message, name) => (message.payload?.headers ?? []).find(item => item.name?.toLowerCase() === name)?.value ?? '';\nfunction senderAddress(value) {\n  const raw = value.trim();\n  const match = raw.match(/^[^<>]*<([^<>\\r\\n]+)>$/);\n  return (match ? match[1] : raw).trim().toLowerCase();\n}\nfunction hasVerifiedGmailSender(message) {\n  const results = header(message, 'authentication-results').replace(/\\s+/g, ' ');\n  return /^mx\\.google\\.com\\s*;/i.test(results)\n    && /(?:^|;)\\s*dkim=pass\\b[^;]*\\bheader\\.i=@gmail\\.com(?:[;\\s]|$)/i.test(results)\n    && /(?:^|;)\\s*dmarc=pass\\b[^;]*\\bheader\\.from=gmail\\.com(?:[;\\s]|$)/i.test(results);\n}\nfunction attachedImages(part) {\n  const mime = part?.mimeType?.toLowerCase();\n  const size = part?.body?.size;\n  const disposition = (part?.headers ?? []).find(item => item.name?.toLowerCase() === 'content-disposition')?.value ?? '';\n  const inline = (part?.headers ?? []).some(item => item.name?.toLowerCase() === 'content-id');\n  const isAttachedImage = ['image/jpeg', 'image/png', 'image/webp'].includes(mime)\n    && typeof part.filename === 'string' && part.filename.length > 0\n    && Number.isSafeInteger(size) && size > 0 && size <= 5242880\n    && /^attachment(?:[;\\s]|$)/i.test(disposition.trim()) && !inline\n    && (part.body.attachmentId || part.body.data);\n  const candidates = isAttachedImage ? [part] : [];\n  // A forwarded message is not an attachment supplied directly by the reviewer.\n  if (mime?.startsWith('multipart/')) {\n    candidates.push(...(part.parts ?? []).flatMap(attachedImages));\n  }\n  return candidates;\n}\nfor (const [index, input] of inputs.entries()) {\n  const thread = input.json.body;\n  if (input.json.statusCode === 404) continue;\n  if (input.json.statusCode !== 200 || !Array.isArray(thread?.messages)) throw new Error('Unable to read an active Gmail review conversation');\n  const recorded = $('Split Review Threads').itemMatching(index).json;\n  if (thread.id !== recorded.threadId) throw new Error('Gmail returned an unexpected conversation');\n  const recipient = recorded.recipient.toLowerCase();\n  const sorted = [...thread.messages].sort((left, right) => Number(right.internalDate) - Number(left.internalDate));\n  for (const message of sorted) {\n    if (!message.id || message.id === recorded.messageId || message.threadId !== recorded.threadId) continue;\n    if (message.labelIds?.some(label => ['SENT', 'DRAFT', 'SPAM', 'TRASH'].includes(label))) continue;\n    const from = senderAddress(header(message, 'from'));\n    if (from !== recipient || !from.endsWith('@gmail.com') || !hasVerifiedGmailSender(message)) continue;\n    const images = attachedImages(message.payload);\n    if (images.length !== 1) continue;\n    const image = images[0];\n    const fileName = image.filename.replace(/[\\\\/\\x00-\\x1f\\x7f]/g, '_').slice(0, 180);\n    attachments.push({json: {\n      threadId: thread.id, from, messageId: message.id, fileName,\n      attachmentId: image.body.attachmentId || null,\n      inlineData: image.body.data || null,\n    }, pairedItem: {item: index}});\n    break;\n  }\n}\nreturn attachments;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020960020000",
+      "name": "Find Authenticated Reply Image"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2059aa46-7cc9-4bfc-b9ac-d8adab4f53bb",
+              "leftValue": "={{ typeof $json.attachmentId === 'string' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021200020000",
+      "name": "Needs Attachment Download"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://gmail.googleapis.com/gmail/v1/users/me/messages/\" + encodeURIComponent($json.messageId) + \"/attachments/\" + encodeURIComponent($json.attachmentId) }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        -160
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021440019840",
+      "name": "Download Gmail Attachment"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst original = $('Find Authenticated Reply Image').item.json;\nconst attachment = $json.data;\nif (typeof attachment !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(attachment)) throw new Error('Unexpected Gmail attachment encoding');\nconst image = Buffer.from(attachment, 'base64url');\nif (!image.length || image.length > 5242880) throw new Error('Reply image is outside the accepted size range');\nreturn {json: {threadId: original.threadId, from: original.from, messageId: original.messageId, fileName: original.fileName, imageBase64: image.toString('base64')}};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -160
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021680019840",
+      "name": "Encode Downloaded Image"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst original = $('Find Authenticated Reply Image').item.json;\nconst attachment = original.inlineData;\nif (typeof attachment !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(attachment)) throw new Error('Unexpected Gmail attachment encoding');\nconst image = Buffer.from(attachment, 'base64url');\nif (!image.length || image.length > 5242880) throw new Error('Reply image is outside the accepted size range');\nreturn {json: {threadId: original.threadId, from: original.from, messageId: original.messageId, fileName: original.fileName, imageBase64: image.toString('base64')}};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        160
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021680020160",
+      "name": "Encode Embedded Image"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:3001/api/v1/internal/editorial/images",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021920020000",
+      "name": "Attach Image To Draft"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nif ([200, 201, 400, 403, 404, 409, 413, 415, 422].includes($json.statusCode)) {\n  return {json: {accepted: $json.statusCode === 200 || $json.statusCode === 201, status: $json.statusCode}};\n}\nthrow new Error('The editorial API could not process the reply image (HTTP ' + $json.statusCode + ')');\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-022160020000",
+      "name": "Check Attachment Result"
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Active Review Threads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Active Review Threads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Active Review Threads": {
+      "main": [
+        [
+          {
+            "node": "Split Review Threads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Review Threads": {
+      "main": [
+        [
+          {
+            "node": "Read Gmail Review Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Gmail Review Thread": {
+      "main": [
+        [
+          {
+            "node": "Find Authenticated Reply Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Authenticated Reply Image": {
+      "main": [
+        [
+          {
+            "node": "Needs Attachment Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Attachment Download": {
+      "main": [
+        [
+          {
+            "node": "Download Gmail Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Encode Embedded Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Gmail Attachment": {
+      "main": [
+        [
+          {
+            "node": "Encode Downloaded Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode Downloaded Image": {
+      "main": [
+        [
+          {
+            "node": "Attach Image To Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encode Embedded Image": {
+      "main": [
+        [
+          {
+            "node": "Attach Image To Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Image To Draft": {
+      "main": [
+        [
+          {
+            "node": "Check Attachment Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Colombo",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "tags": []
+}

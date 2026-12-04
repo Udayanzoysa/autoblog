@@ -1,16 +1,16 @@
 # Module: AI Auto-Posting (Legacy Alias)
 
-> **Use [ai-agent.md](./ai-agent.md) as the primary module documentation.**
+> **Use the [WalletBriefly editorial workflow](../workflows/ai-auto-posting.md) for the current implementation.**
 
 This file exists for backward compatibility with earlier wiki references.
 
 ## Status
 
-**Phase 2** — fully specified in [ai-agent.md](./ai-agent.md).
+The current implementation uses n8n and a review-gated API scheduler. See [ai-agent.md](./ai-agent.md) for the earlier Phase 2 design.
 
 ## Summary
 
-The AI Agent module handles:
+The earlier design proposed:
 
 - Topic & prompt ingestion
 - Generation parameters (audience, niche angles, monetization hooks)

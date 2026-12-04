@@ -2,6 +2,13 @@
 
 Append a new entry after every meaningful development session.
 
+## 2026-12-04 – WalletBriefly editorial automation
+
+- Added an n8n pipeline for U.S. personal finance drafts using current web research, existing site coverage, and optional Google Search Console queries. Draft generation runs at 05:00 and 17:00 Asia/Colombo. Reviewers choose the 08:00 or 20:00 publication slot.
+- Added the private draft and delivery records, the admin review queue, and the scheduled publisher. Email attachments are matched to the sender and thread. An accepted image or staff edit resets approval, and both reviewers receive the new revision. Published images use the existing cover and social preview fields.
+- Applied all Prisma migrations to isolated PostgreSQL. API end-to-end tests verified private access, idempotent submission, delivery and revision gates, image validation, exclusion of early and duplicate publications, and expired-slot handling. The web production build and n8n mock checks passed. A local run of the built site verified canonical and social metadata, article structured data, and sitemap inclusion for the published article only.
+- Updated status to **implemented and verified locally**. Production work remains on the [activation checklist](../operations/editorial-automation.md#check-before-activation), including live n8n import, Gmail/OpenAI credentials, and verification of both slots.
+
 ---
 
 ## 2026-08-10 – Milestone 6: Google-friendly SEO

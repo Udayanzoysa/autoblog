@@ -1,40 +1,42 @@
 import sanitizeHtml from 'sanitize-html';
 
+const RICH_TEXT_TAGS = [
+  'p',
+  'br',
+  'hr',
+  'h1',
+  'h2',
+  'h3',
+  'strong',
+  'em',
+  'u',
+  's',
+  'mark',
+  'a',
+  'img',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'code',
+  'pre',
+  'figure',
+  'figcaption',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+];
+
 /**
  * Whitelist for rich text editor output (NFR-SEC-006). Content is sanitized on
  * write so no code path can serve unsanitized HTML, and the stored value is
  * always safe to render.
  */
 const OPTIONS: sanitizeHtml.IOptions = {
-  allowedTags: [
-    'p',
-    'br',
-    'hr',
-    'h1',
-    'h2',
-    'h3',
-    'strong',
-    'em',
-    'u',
-    's',
-    'mark',
-    'a',
-    'img',
-    'ul',
-    'ol',
-    'li',
-    'blockquote',
-    'code',
-    'pre',
-    'figure',
-    'figcaption',
-    'table',
-    'thead',
-    'tbody',
-    'tr',
-    'th',
-    'td',
-  ],
+  allowedTags: RICH_TEXT_TAGS,
   allowedAttributes: {
     a: ['href', 'title', 'target', 'rel'],
     img: ['src', 'alt', 'title', 'width', 'height'],
@@ -57,8 +59,21 @@ const OPTIONS: sanitizeHtml.IOptions = {
   },
 };
 
-export function sanitizeRichText(html: string): string {
-  return sanitizeHtml(html, OPTIONS);
+export function sanitizeRichText(
+  html: string,
+  excludedTags?: readonly string[],
+): string {
+  return sanitizeHtml(
+    html,
+    excludedTags
+      ? {
+          ...OPTIONS,
+          allowedTags: RICH_TEXT_TAGS.filter(
+            (tag) => !excludedTags.includes(tag),
+          ),
+        }
+      : OPTIONS,
+  );
 }
 
 /** Strips every tag — for excerpts and meta descriptions, which must be plain text. */

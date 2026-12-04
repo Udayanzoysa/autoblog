@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api-client';
-import { login } from '@/lib/auth';
+import { editorialDraftId, login } from '@/lib/auth';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -19,7 +19,8 @@ export default function AdminLoginPage() {
 
     try {
       await login(email, password);
-      router.push('/admin');
+      const draft = editorialDraftId(new URLSearchParams(window.location.search).get('editorialDraft'));
+      router.push(draft ? `/admin/editorial?draft=${draft}` : '/admin');
     } catch (err) {
       // The API returns a generic message for both unknown emails and wrong
       // passwords, so surface it as-is rather than guessing which failed.

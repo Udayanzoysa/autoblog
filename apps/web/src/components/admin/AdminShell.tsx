@@ -8,6 +8,7 @@ import { useAuth } from './AuthProvider';
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/posts', label: 'Posts' },
+  { href: '/admin/editorial', label: 'Editorial' },
   { href: '/admin/categories', label: 'Categories' },
   { href: '/admin/media', label: 'Media' },
   { href: '/admin/users', label: 'Users', superAdminOnly: true },
@@ -79,13 +80,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            Sign out
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            <Link
+              href="/admin/editorial"
+              aria-current={pathname === '/admin/editorial' ? 'page' : undefined}
+              className="text-sm text-slate-700 underline underline-offset-2 md:hidden dark:text-slate-300"
+            >
+              Editorial
+            </Link>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Sign out
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-6">{children}</main>

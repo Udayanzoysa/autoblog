@@ -34,6 +34,7 @@ import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
 const postInclude = {
   author: { select: { id: true, name: true } },
   featuredImage: { select: { url: true } },
+  editorialDraft: { select: { id: true } },
   categories: { include: { category: true } },
 } satisfies Prisma.BlogPostInclude;
 
@@ -409,7 +410,9 @@ export class BlogPostsService {
       excerpt: post.excerpt,
       featuredImageUrl: post.featuredImage?.url ?? null,
       categories: this.toCategorySummaries(post),
-      author: { name: post.author.name },
+      author: {
+        name: post.editorialDraft ? 'WalletBriefly Editorial Team' : post.author.name,
+      },
       publishedAt: post.publishedAt,
       updatedAt: post.updatedAt,
     };

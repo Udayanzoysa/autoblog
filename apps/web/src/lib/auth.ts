@@ -20,6 +20,12 @@ interface LoginResponse {
 const TOKEN_KEY = 'autoblog_token';
 const USER_KEY = 'autoblog_user';
 
+export function editorialDraftId(value: string | null): string | undefined {
+  if (value && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) {
+    return value.toLowerCase();
+  }
+}
+
 export async function login(email: string, password: string): Promise<AuthUser> {
   const response = await apiRequest<LoginResponse>('/auth/login', {
     method: 'POST',

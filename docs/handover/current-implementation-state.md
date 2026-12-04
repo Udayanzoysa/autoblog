@@ -20,6 +20,7 @@ The [public route group](../../apps/web/src/app/(public)/) has the page implemen
 | `/admin/login` | Staff with an active account | Sign in |
 | `/admin` | Blogger and Super Admin | Editorial dashboard |
 | `/admin/posts`, `/admin/posts/new`, `/admin/posts/[id]` | Blogger and Super Admin | Filter, edit, publish, unpublish, and delete posts |
+| `/admin/editorial` | Active staff on the editorial reviewer list | Review, revise, and schedule private n8n drafts |
 | `/admin/categories` | Blogger and Super Admin | Manage categories and category SEO |
 | `/admin/media` | Blogger and Super Admin | Upload, browse, and delete assets |
 | `/admin/users` | Super Admin | Manage staff accounts |
@@ -33,6 +34,7 @@ The [admin route group](../../apps/web/src/app/admin/) and [admin API client](..
 | --- | --- | --- |
 | Public visibility | Public post queries return published content only. A draft or missing slug returns 404. Public post responses omit the internal `source` field. | [Post service](../../apps/api/src/blog-posts/blog-posts.service.ts) |
 | Publishing | A post must have at least one category to publish. Unpublishing returns it to draft, and republication preserves the first `publishedAt`. | [Post service](../../apps/api/src/blog-posts/blog-posts.service.ts) |
+| Scheduled publishing | The latest editorial revision needs both review deliveries and one authenticated reviewer approval for an 08:00 or 20:00 Asia/Colombo slot. | [Editorial automation runbook](../operations/editorial-automation.md) |
 | Rich text | The API sanitizes editor HTML before saving. | [Content sanitizer](../../apps/api/src/common/utils/sanitize-content.ts) |
 | Categories and URLs | Post and category slugs are unique within their entity type. Explicit renames record redirects. A category used by a published post cannot be deleted. | [Schema](../../apps/api/prisma/schema.prisma), [category service](../../apps/api/src/categories/categories.service.ts), [redirect service](../../apps/api/src/slug-redirects/slug-redirects.service.ts) |
 | Media | The API accepts supported image formats and PDF. Files get generated storage keys. A file used as the featured image of a published post is protected from deletion. | [Media service](../../apps/api/src/media/media.service.ts), [storage service](../../apps/api/src/storage/storage.service.ts) |

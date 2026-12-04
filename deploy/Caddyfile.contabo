@@ -1,6 +1,11 @@
 {$API_HOST:api.walletbriefly.com} {
 	encode zstd gzip
 
+	@editorialInternal path /api/v1/internal/editorial /api/v1/internal/editorial/*
+	handle @editorialInternal {
+		respond 404
+	}
+
 	@backend path /api/v1/* /uploads/*
 	handle @backend {
 		request_body {
