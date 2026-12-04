@@ -2,14 +2,16 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { json } from 'express';
+import { json, urlencoded } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LocalStorageAdapter } from './storage/adapters/local-storage.adapter';
 
-async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+export async function createHttpApplication(): Promise<NestExpressApplication> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
   const config = app.get(ConfigService);
 
   // Behind a reverse proxy (Caddy in production) the real client IP arrives in
@@ -21,8 +23,6 @@ async function bootstrap(): Promise<void> {
   }
 
   app.setGlobalPrefix('api/v1');
-  // Only the private Gmail attachment route needs space for base64 image bytes.
-  app.use('/api/v1/internal/editorial/images', json({ limit: '7mb' }));
 
   // Images are loaded by the Next.js origin on a different port, so CORP must
   // allow cross-origin embedding. Default helmet CORP is same-origin.
@@ -36,6 +36,11 @@ async function bootstrap(): Promise<void> {
     origin: config.get<string>('CORS_ORIGIN', 'http://localhost:3000'),
     credentials: true,
   });
+
+  // Register both parsers explicitly so a scoped JSON parser cannot suppress
+  // Nest's parser for ordinary requests such as sign-in and admin edits.
+  app.use('/api/v1/internal/editorial/images', json({ limit: '7mb' }));
+  app.use(json(), urlencoded({ extended: true }));
 
   // Public file serving sits outside /api/v1 so URLs stay short and stable.
   const storage = app.get(LocalStorageAdapter);
@@ -55,7 +60,12 @@ async function bootstrap(): Promise<void> {
 
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  const port = config.get<number>('PORT', 3001);
+  return app;
+}
+
+async function bootstrap(): Promise<void> {
+  const app = await createHttpApplication();
+  const port = app.get(ConfigService).get<number>('PORT', 3001);
   await app.listen(port);
 
   new Logger('Bootstrap').log(
@@ -63,4 +73,4 @@ async function bootstrap(): Promise<void> {
   );
 }
 
-void bootstrap();
+if (require.main === module) void bootstrap();

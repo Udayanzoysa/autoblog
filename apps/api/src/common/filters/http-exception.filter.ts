@@ -51,6 +51,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
   }
 
   private buildBody(exception: unknown): ErrorBody {
+    if (
+      exception instanceof Error &&
+      (exception as { type?: string }).type === 'entity.too.large'
+    ) {
+      return {
+        statusCode: 413,
+        error: ErrorCode.FILE_TOO_LARGE,
+        message: 'Request body exceeds the size limit',
+      };
+    }
+
     // Multer size rejections arrive before Nest wraps them as HttpExceptions.
     if (
       exception instanceof Error &&
