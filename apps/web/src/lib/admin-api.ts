@@ -1,10 +1,32 @@
-import { apiRequest } from './api-client';
+import { API_BASE_URL, apiRequest } from './api-client';
 import { getToken } from './auth';
 
 export type PostStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type PostSource = 'MANUAL' | 'AI_GENERATED';
 export type UserRole = 'SUPER_ADMIN' | 'BLOGGER';
 export type UserStatus = 'ACTIVE' | 'INACTIVE';
+
+export interface EditorialDraft {
+  id: string;
+  revision: number;
+  status: 'PENDING_REVIEW' | 'APPROVED' | 'PUBLISHED' | 'MISSED';
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  metaTitle: string;
+  metaDescription: string;
+  sources: { url: string; title: string }[];
+  deliveries: { recipient: string; sentAt: string }[];
+  hasImage: boolean;
+  scheduledAt: string | null;
+  publishedPostId: string | null;
+}
+
+interface EditorialQueueResponse {
+  data: EditorialDraft[];
+  reviewers: string[];
+}
 
 export interface PaginationMeta {
   total: number;
@@ -115,9 +137,39 @@ export interface ListPostsParams {
 /** Every admin call carries the stored bearer token. */
 function authed<T>(
   path: string,
-  options: { method?: string; body?: unknown } = {},
+  options: { method?: string; body?: unknown; signal?: AbortSignal; cache?: RequestCache } = {},
 ): Promise<T> {
   return apiRequest<T>(path, { ...options, token: getToken() });
+}
+
+export function listEditorialDrafts(draftId: string | undefined, signal: AbortSignal) {
+  const query = draftId ? `?draft=${encodeURIComponent(draftId)}` : '';
+  return authed<EditorialQueueResponse>(`/admin/editorial${query}`, { signal, cache: 'no-store' });
+}
+
+export function approveEditorialDraft(id: string, revision: number, scheduledAt: string) {
+  return authed(`/admin/editorial/${encodeURIComponent(id)}/approve`, {
+    method: 'POST',
+    body: { revision, scheduledAt },
+  });
+}
+
+export type EditorialEdits = Pick<EditorialDraft, 'revision' | 'title' | 'slug' | 'excerpt' | 'content' | 'metaTitle' | 'metaDescription'>;
+
+export function editEditorialDraft(id: string, draft: EditorialEdits) {
+  return authed(`/admin/editorial/${encodeURIComponent(id)}`, { method: 'PATCH', body: draft });
+}
+
+export async function getEditorialImage(id: string, revision: number, signal: AbortSignal): Promise<Blob> {
+  const response = await fetch(`${API_BASE_URL}/admin/editorial/${encodeURIComponent(id)}/image?revision=${revision}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+    cache: 'no-store',
+    signal,
+  });
+
+  if (response.status === 409) throw new Error('The image has changed. Refresh the draft to review the current revision.');
+  if (!response.ok) throw new Error('Could not load the attached image.');
+  return response.blob();
 }
 
 export async function listCategories(): Promise<AdminCategory[]> {

@@ -1,8 +1,20 @@
-# Workflow: AI Auto-Posting
+# WalletBriefly editorial workflow
 
 ## Status
 
-**Phase 2** — specified workflow, not implemented.
+**Implemented and verified locally.** The n8n workflows are ready to import, and Contabo publication is disabled by default. See [editorial automation setup and verification](../operations/editorial-automation.md) and [current project status](../changelog/current-status.md).
+
+| Step | Behavior |
+| --- | --- |
+| Research | At 05:00 and 17:00 Asia/Colombo, n8n checks existing topics, optionally reads Google Search Console queries, and uses current web research to draft a U.S. personal finance article with sources and SEO fields. |
+| Deliver | n8n sends the current draft to each configured reviewer in a separate Gmail thread with a private review link. |
+| Revise | A supported attachment to the latest review email sets the featured image. Image replies and staff edits both invalidate previous approvals and trigger a fresh delivery to both reviewers. |
+| Approve | An authorized reviewer checks the latest draft in Editorial Queue and reserves an available 08:00 or 20:00 Asia/Colombo slot after both sends are recorded. |
+| Publish | The API publishes at most one approved article per slot. It creates the public article with its cover image, categories, SEO metadata, and sources. Website feeds and the sitemap use the normal public data path. |
+
+### Historical Phase 2 design
+
+The following proposal documents the earlier BullMQ design. Use the steps above and the deployment runbook for the current implementation.
 
 ## Actors
 

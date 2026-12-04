@@ -16,6 +16,9 @@ Create local files from the [root template](../../.env.example) and [API templat
 | `MAX_UPLOAD_SIZE_MB` | Image limit, default 10 MB. PDF and multipart limits are set separately in code. |
 | `TRUST_PROXY`, `THROTTLE_SKIP_PRIVATE_IPS` | Compose supplies these for Caddy and internal server-side API requests. |
 | `BACKUP_PATH` | Reserved for the planned app-managed backup workflow. |
+| `EDITORIAL_WORKFLOW_KEY` | Optional secret for the private n8n editorial endpoints. Set the same value in the API and n8n Header Auth credential. An empty value disables integration requests. |
+| `EDITORIAL_REVIEWERS` | Comma-separated email addresses for draft delivery and approval. Reviewers need active staff accounts with matching email addresses. |
+| `EDITORIAL_PUBLISH_ENABLED` | Enable scheduled publication by setting `true` on the API. Defaults to `false`. See the [editorial automation runbook](../operations/editorial-automation.md). |
 
 ## Web
 

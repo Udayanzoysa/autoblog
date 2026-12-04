@@ -7,6 +7,7 @@ import { AuditLogModule } from './audit-logs/audit-log.module';
 import { AuthModule } from './auth/auth.module';
 import { BlogPostsModule } from './blog-posts/blog-posts.module';
 import { CategoriesModule } from './categories/categories.module';
+import { EditorialModule } from './editorial/editorial.module';
 import { HealthModule } from './health/health.module';
 import { MediaModule } from './media/media.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -51,6 +52,7 @@ function isPrivateIp(ip: string | undefined): boolean {
     SiteSettingsModule,
     SlugRedirectsModule,
     HealthModule,
+    EditorialModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

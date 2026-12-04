@@ -29,12 +29,11 @@
 
 ## Phase 2 — Deferred
 
-- [ ] AI auto-posting module
+- [ ] Deploy and activate the [review-gated editorial workflow](../operations/editorial-automation.md). Verify real Gmail deliveries and replies, approve via the live queue, and verify both publication slots.
 - [ ] RSS ingestion module
 - [ ] Redis + BullMQ queue workers
 - [ ] S3 storage adapter
 - [ ] Prompt template management
-- [ ] Admin AI review queue
 
 ---
 

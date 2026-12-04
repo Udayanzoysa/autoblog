@@ -1,5 +1,12 @@
 # Completed Features
 
+## Editorial automation implemented and verified locally
+
+- [x] Three importable n8n workflows for current web research, Gmail review delivery, and Gmail image replies.
+- [x] Private drafts in PostgreSQL, revision-specific review, delivery records, and approval in the WalletBriefly admin portal.
+- [x] A scheduled publisher for 08:00 and 20:00 Asia/Colombo with exact-revision checks, one article per slot, and a bounded recovery window.
+- [x] Local migration, API end-to-end test, Next.js production build, and mock workflow checks. Production activation is tracked in [current status](./current-status.md).
+
 ## Phase 1 Completed
 
 ### Milestone 0 — Scaffolding

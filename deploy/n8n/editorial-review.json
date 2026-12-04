@@ -1,0 +1,457 @@
+{
+  "name": "WalletBriefly | Send draft review emails",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/5 * * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020000020000",
+      "name": "Schedule"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020000020200",
+      "name": "Run Manually"
+    },
+    {
+      "parameters": {
+        "url": "http://api:3001/api/v1/internal/editorial/pending-deliveries",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020240020000",
+      "name": "Pending Review Emails"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2059aa46-7cc9-4bfc-b9ac-d8adab4f53bb",
+              "leftValue": "={{ Array.isArray($json.data) && $json.data.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020480020000",
+      "name": "Has Pending Deliveries"
+    },
+    {
+      "parameters": {
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "emailAddress"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020720020000",
+      "name": "Read Sender Mailbox"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $(\"Pending Review Emails\").first().json.data;\nif (!Array.isArray(data)) throw new Error('Expected queued review emails from the editorial API');\nreturn data.map(value => ({json: value, pairedItem: {item: 0}}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-020960020000",
+      "name": "Split Review Recipients"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst {draftId, revision, recipient, title, excerpt, content, sources, hasImage} = $json;\nconst from = $('Read Sender Mailbox').first().json.emailAddress;\nconst safeAddress = value => typeof value === 'string' && value.length <= 254 && /^[A-Z0-9.!#$%&'*+/=?^_~-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(value);\nif (!/^[0-9a-f-]{36}$/i.test(draftId) || !Number.isSafeInteger(revision) || revision < 1) {\n  throw new Error('Invalid draft identifier in the editorial delivery queue');\n}\nif (!safeAddress(recipient)) {\n  throw new Error('Invalid review recipient in the editorial delivery queue');\n}\nif (!safeAddress(from) || from.toLowerCase() === recipient.toLowerCase()) {\n  throw new Error('Connect a dedicated Gmail sender that differs from both review recipients');\n}\nconst recipientKey = Buffer.from(recipient.toLowerCase(), 'utf8').toString('hex');\nconst rfcMessageId = 'review.' + draftId + '.' + revision + '.' + recipientKey + '@walletbriefly.com';\nconst subject = 'WalletBriefly draft ' + draftId + ' r' + revision + ' ' + recipient.toLowerCase();\nconst preview = 'https://www.walletbriefly.com/admin/editorial?draft=' + encodeURIComponent(draftId);\nconst escapeHtml = (value) => String(value).replace(/[&<>\"']/g, match => ({\n  '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;'\n}[match]));\nif (!Array.isArray(sources) || typeof content !== 'string') throw new Error('Incomplete editorial delivery');\nconst sourceLinks = sources.filter(source => /^https:\\/\\/[^\\s]+$/i.test(source.url))\n  .map(source => '<li><a href=\"' + escapeHtml(source.url) + '\">' + escapeHtml(source.title) + '</a></li>').join('');\nconst feedback = hasImage\n  ? 'A featured image is already attached. You can reply with a replacement as a file attachment.'\n  : 'To add a featured image, reply to this email with one JPEG, PNG, or WebP file attachment.';\nconst html = '<!doctype html><html><body><h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(excerpt)\n  + '</p><p><a href=\"' + preview + '\">Review and approve in WalletBriefly</a></p><p>'\n  + feedback + '</p><hr>' + content\n  + (sourceLinks ? '<h2>Sources</h2><ul>' + sourceLinks + '</ul>' : '') + '</body></html>';\nconst encoded = Buffer.from(html, 'utf8').toString('base64').match(/.{1,76}/g).join('\\r\\n');\nconst mail = [\n  'From: WalletBriefly Editorial <' + from + '>',\n  'To: ' + recipient,\n  'Date: ' + new Date().toUTCString().replace('GMT', '+0000'),\n  'Subject: ' + subject,\n  'Message-ID: <' + rfcMessageId + '>',\n  'MIME-Version: 1.0',\n  'Content-Type: text/html; charset=UTF-8',\n  'Content-Transfer-Encoding: base64',\n  '',\n  encoded\n].join('\\r\\n');\nreturn {json: {draftId, revision, recipient, rfcMessageId, raw: Buffer.from(mail, 'utf8').toString('base64url')}};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021200020000",
+      "name": "Build Review Email"
+    },
+    {
+      "parameters": {
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ \"in:sent rfc822msgid:\" + $json.rfcMessageId }}"
+            },
+            {
+              "name": "maxResults",
+              "value": "2"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021440020000",
+      "name": "Find Sent Review Email",
+      "notes": "Look up the stable RFC Message-ID first so that a retry after mail delivery can recover the Gmail IDs.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2059aa46-7cc9-4bfc-b9ac-d8adab4f53bb",
+              "leftValue": "={{ Array.isArray($json.messages) && $json.messages.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021680020000",
+      "name": "Already In Gmail Sent"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({raw: $(\"Build Review Email\").item.json.raw}) }}",
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        160
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-021920020160",
+      "name": "Send Review Email"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst delivery = $('Build Review Email').item.json;\nconst message = $json.messages?.[0];\nif (typeof message?.id !== 'string' || typeof message.threadId !== 'string') {\n  throw new Error('Gmail did not return the sent message and thread IDs');\n}\nreturn {json: {draftId: delivery.draftId, revision: delivery.revision, recipient: delivery.recipient, threadId: message.threadId, messageId: message.id}};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -160
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-022160019840",
+      "name": "Use Previously Sent Email"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst delivery = $('Build Review Email').item.json;\nconst message = $json;\nif (typeof message?.id !== 'string' || typeof message.threadId !== 'string') {\n  throw new Error('Gmail did not return the sent message and thread IDs');\n}\nreturn {json: {draftId: delivery.draftId, revision: delivery.revision, recipient: delivery.recipient, threadId: message.threadId, messageId: message.id}};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        160
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-022160020160",
+      "name": "Use Newly Sent Email"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:3001/api/v1/internal/editorial/deliveries",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        0
+      ],
+      "id": "2e62f1c4-288f-4ef2-846e-022400020000",
+      "name": "Record Gmail Thread"
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Pending Review Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Pending Review Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pending Review Emails": {
+      "main": [
+        [
+          {
+            "node": "Has Pending Deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Pending Deliveries": {
+      "main": [
+        [
+          {
+            "node": "Read Sender Mailbox",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Read Sender Mailbox": {
+      "main": [
+        [
+          {
+            "node": "Split Review Recipients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Review Recipients": {
+      "main": [
+        [
+          {
+            "node": "Build Review Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Review Email": {
+      "main": [
+        [
+          {
+            "node": "Find Sent Review Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Sent Review Email": {
+      "main": [
+        [
+          {
+            "node": "Already In Gmail Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already In Gmail Sent": {
+      "main": [
+        [
+          {
+            "node": "Use Previously Sent Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Review Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Review Email": {
+      "main": [
+        [
+          {
+            "node": "Use Newly Sent Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Previously Sent Email": {
+      "main": [
+        [
+          {
+            "node": "Record Gmail Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Newly Sent Email": {
+      "main": [
+        [
+          {
+            "node": "Record Gmail Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Colombo",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "tags": []
+}

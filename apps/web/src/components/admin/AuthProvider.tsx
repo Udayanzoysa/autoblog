@@ -2,7 +2,7 @@
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AuthUser, clearSession, fetchProfile, getToken, logout } from '@/lib/auth';
+import { AuthUser, clearSession, editorialDraftId, fetchProfile, getToken, logout } from '@/lib/auth';
 
 /** Children only render once a verified user exists, so `user` is never null here. */
 interface AuthContextValue {
@@ -25,8 +25,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
+    function returnToLogin() {
+      const { pathname, search } = window.location;
+      const draft = pathname === '/admin/editorial'
+        ? editorialDraftId(new URLSearchParams(search).get('draft'))
+        : undefined;
+      router.replace(draft ? `/admin/login?editorialDraft=${draft}` : '/admin/login');
+    }
+
     if (!getToken()) {
-      router.replace('/admin/login');
+      returnToLogin();
       return;
     }
 
@@ -39,8 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setUser(profile);
       })
       .catch(() => {
+        if (cancelled) return;
         clearSession();
-        router.replace('/admin/login');
+        returnToLogin();
       });
 
     return () => {

@@ -51,6 +51,9 @@ services:
       STORAGE_PUBLIC_URL: ${PUBLIC_URL}/uploads
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-10}
       BACKUP_PATH: /data/backups
+      EDITORIAL_WORKFLOW_KEY: ${EDITORIAL_WORKFLOW_KEY:-}
+      EDITORIAL_REVIEWERS: ${EDITORIAL_REVIEWERS:-}
+      EDITORIAL_PUBLISH_ENABLED: ${EDITORIAL_PUBLISH_ENABLED:-false}
     volumes:
       - storage_data:/data/storage
       - backup_data:/data/backups

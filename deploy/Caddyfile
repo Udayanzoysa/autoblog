@@ -5,6 +5,11 @@
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 
+	@editorialInternal path /api/v1/internal/editorial /api/v1/internal/editorial/*
+	handle @editorialInternal {
+		respond 404
+	}
+
 	# Uploaded media is served by the API outside /api/v1
 	@backend path /api/* /uploads/*
 	handle @backend {

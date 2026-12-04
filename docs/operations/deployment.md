@@ -43,3 +43,4 @@ Use separate environment files or secrets manager for staging and production. Ne
 - [../development/environment-variables.md](../development/environment-variables.md)
 - [monitoring.md](./monitoring.md)
 - [backup-and-restore.md](./backup-and-restore.md)
+- [WalletBriefly editorial automation](./editorial-automation.md)
