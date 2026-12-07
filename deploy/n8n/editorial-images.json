@@ -58,12 +58,44 @@
     },
     {
       "parameters": {
-        "jsCode": "const data = $input.first().json.data;\nif (!Array.isArray(data)) throw new Error('Expected active review threads from the editorial API');\nreturn data.map(value => ({json: value, pairedItem: {item: 0}}));"
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "emailAddress"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "1eab78f8-d39a-4fc3-94b7-9a1549efb613",
+      "name": "Read Sender Mailbox"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Active Review Threads').first().json.data;\nif (!Array.isArray(data)) throw new Error('Expected active review threads from the editorial API');\nreturn data.map(value => ({json: value, pairedItem: {item: 0}}));"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
+        720,
         0
       ],
       "id": "2e62f1c4-288f-4ef2-846e-020480020000",
@@ -102,7 +134,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
+        960,
         0
       ],
       "id": "2e62f1c4-288f-4ef2-846e-020720020000",
@@ -110,12 +142,12 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst inputs = $input.all();\nconst attachments = [];\nconst header = (message, name) => (message.payload?.headers ?? []).find(item => item.name?.toLowerCase() === name)?.value ?? '';\nfunction senderAddress(value) {\n  const raw = value.trim();\n  const match = raw.match(/^[^<>]*<([^<>\\r\\n]+)>$/);\n  return (match ? match[1] : raw).trim().toLowerCase();\n}\nfunction hasVerifiedGmailSender(message) {\n  const results = header(message, 'authentication-results').replace(/\\s+/g, ' ');\n  return /^mx\\.google\\.com\\s*;/i.test(results)\n    && /(?:^|;)\\s*dkim=pass\\b[^;]*\\bheader\\.i=@gmail\\.com(?:[;\\s]|$)/i.test(results)\n    && /(?:^|;)\\s*dmarc=pass\\b[^;]*\\bheader\\.from=gmail\\.com(?:[;\\s]|$)/i.test(results);\n}\nfunction attachedImages(part) {\n  const mime = part?.mimeType?.toLowerCase();\n  const size = part?.body?.size;\n  const disposition = (part?.headers ?? []).find(item => item.name?.toLowerCase() === 'content-disposition')?.value ?? '';\n  const inline = (part?.headers ?? []).some(item => item.name?.toLowerCase() === 'content-id');\n  const isAttachedImage = ['image/jpeg', 'image/png', 'image/webp'].includes(mime)\n    && typeof part.filename === 'string' && part.filename.length > 0\n    && Number.isSafeInteger(size) && size > 0 && size <= 5242880\n    && /^attachment(?:[;\\s]|$)/i.test(disposition.trim()) && !inline\n    && (part.body.attachmentId || part.body.data);\n  const candidates = isAttachedImage ? [part] : [];\n  // A forwarded message is not an attachment supplied directly by the reviewer.\n  if (mime?.startsWith('multipart/')) {\n    candidates.push(...(part.parts ?? []).flatMap(attachedImages));\n  }\n  return candidates;\n}\nfor (const [index, input] of inputs.entries()) {\n  const thread = input.json.body;\n  if (input.json.statusCode === 404) continue;\n  if (input.json.statusCode !== 200 || !Array.isArray(thread?.messages)) throw new Error('Unable to read an active Gmail review conversation');\n  const recorded = $('Split Review Threads').itemMatching(index).json;\n  if (thread.id !== recorded.threadId) throw new Error('Gmail returned an unexpected conversation');\n  const recipient = recorded.recipient.toLowerCase();\n  const sorted = [...thread.messages].sort((left, right) => Number(right.internalDate) - Number(left.internalDate));\n  for (const message of sorted) {\n    if (!message.id || message.id === recorded.messageId || message.threadId !== recorded.threadId) continue;\n    if (message.labelIds?.some(label => ['SENT', 'DRAFT', 'SPAM', 'TRASH'].includes(label))) continue;\n    const from = senderAddress(header(message, 'from'));\n    if (from !== recipient || !from.endsWith('@gmail.com') || !hasVerifiedGmailSender(message)) continue;\n    const images = attachedImages(message.payload);\n    if (images.length !== 1) continue;\n    const image = images[0];\n    const fileName = image.filename.replace(/[\\\\/\\x00-\\x1f\\x7f]/g, '_').slice(0, 180);\n    attachments.push({json: {\n      threadId: thread.id, from, messageId: message.id, fileName,\n      attachmentId: image.body.attachmentId || null,\n      inlineData: image.body.data || null,\n    }, pairedItem: {item: index}});\n    break;\n  }\n}\nreturn attachments;\n"
+        "jsCode": "\nconst inputs = $input.all();\nconst attachments = [];\nconst header = (message, name) => (message.payload?.headers ?? []).find(item => item.name?.toLowerCase() === name)?.value ?? '';\nfunction senderAddress(value) {\n  const raw = value.trim();\n  const match = raw.match(/^[^<>]*<([^<>\\r\\n]+)>$/);\n  return (match ? match[1] : raw).trim().toLowerCase();\n}\nfunction hasVerifiedGmailSender(message) {\n  const results = header(message, 'authentication-results').replace(/\\s+/g, ' ');\n  return /^mx\\.google\\.com\\s*;/i.test(results)\n    && /(?:^|;)\\s*dkim=pass\\b[^;]*\\bheader\\.i=@gmail\\.com(?:[;\\s]|$)/i.test(results)\n    && /(?:^|;)\\s*dmarc=pass\\b[^;]*\\bheader\\.from=gmail\\.com(?:[;\\s]|$)/i.test(results);\n}\nconst mailbox = senderAddress($('Read Sender Mailbox').first().json.emailAddress ?? '');\nif (!mailbox.endsWith('@gmail.com')) throw new Error('Gmail did not identify the connected mailbox');\nfunction attachedImages(part) {\n  const mime = part?.mimeType?.toLowerCase();\n  const size = part?.body?.size;\n  const disposition = (part?.headers ?? []).find(item => item.name?.toLowerCase() === 'content-disposition')?.value ?? '';\n  // Gmail can add a Content-ID even to explicitly attached files.\n  const isAttachedImage = ['image/jpeg', 'image/png', 'image/webp'].includes(mime)\n    && typeof part.filename === 'string' && part.filename.length > 0\n    && Number.isSafeInteger(size) && size > 0 && size <= 5242880\n    && /^attachment(?:[;\\s]|$)/i.test(disposition.trim())\n    && (part.body.attachmentId || part.body.data);\n  const candidates = isAttachedImage ? [part] : [];\n  // A forwarded message is not an attachment supplied directly by the reviewer.\n  if (mime?.startsWith('multipart/')) {\n    candidates.push(...(part.parts ?? []).flatMap(attachedImages));\n  }\n  return candidates;\n}\nfor (const [index, input] of inputs.entries()) {\n  const thread = input.json.body;\n  if (input.json.statusCode === 404) continue;\n  if (input.json.statusCode !== 200 || !Array.isArray(thread?.messages)) throw new Error('Unable to read an active Gmail review conversation');\n  const recorded = $('Split Review Threads').itemMatching(index).json;\n  if (thread.id !== recorded.threadId) throw new Error('Gmail returned an unexpected conversation');\n  const recipient = recorded.recipient.toLowerCase();\n  const original = thread.messages.find(message => message.id === recorded.messageId);\n  const originalWasSent = original?.threadId === recorded.threadId && original.labelIds?.includes('SENT')\n    && senderAddress(header(original, 'from')) === mailbox;\n  const originalMessageId = originalWasSent ? header(original, 'message-id').trim() : '';\n  const sorted = [...thread.messages].sort((left, right) => Number(right.internalDate) - Number(left.internalDate));\n  for (const message of sorted) {\n    if (!message.id || message.id === recorded.messageId || message.threadId !== recorded.threadId) continue;\n    const labels = message.labelIds ?? [];\n    if (labels.some(label => ['DRAFT', 'SPAM', 'TRASH'].includes(label))) continue;\n    const from = senderAddress(header(message, 'from'));\n    if (from !== recipient || !from.endsWith('@gmail.com')) continue;\n    if (from === mailbox) {\n      // Gmail can mark a reply addressed to the connected account as SENT.\n      const to = senderAddress(header(message, 'to'));\n      const messageId = header(message, 'message-id').trim();\n      const replyTo = header(message, 'in-reply-to').trim();\n      if (!labels.includes('SENT') || to !== mailbox || !originalMessageId || messageId === originalMessageId || replyTo !== originalMessageId) continue;\n    } else if (labels.includes('SENT') || !hasVerifiedGmailSender(message)) {\n      continue;\n    }\n    const images = attachedImages(message.payload);\n    if (images.length !== 1) continue;\n    const image = images[0];\n    const fileName = image.filename.replace(/[\\\\/\\x00-\\x1f\\x7f]/g, '_').slice(0, 180);\n    attachments.push({json: {\n      threadId: thread.id, from, messageId: message.id, fileName,\n      attachmentId: image.body.attachmentId || null,\n      inlineData: image.body.data || null,\n    }, pairedItem: {item: index}});\n    break;\n  }\n}\nreturn attachments;\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
+        1200,
         0
       ],
       "id": "2e62f1c4-288f-4ef2-846e-020960020000",
@@ -148,7 +180,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1200,
+        1440,
         0
       ],
       "id": "2e62f1c4-288f-4ef2-846e-021200020000",
@@ -171,7 +203,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
+        1680,
         -160
       ],
       "id": "2e62f1c4-288f-4ef2-846e-021440019840",
@@ -185,7 +217,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        1920,
         -160
       ],
       "id": "2e62f1c4-288f-4ef2-846e-021680019840",
@@ -199,7 +231,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        1920,
         160
       ],
       "id": "2e62f1c4-288f-4ef2-846e-021680020160",
@@ -233,7 +265,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1920,
+        2160,
         0
       ],
       "id": "2e62f1c4-288f-4ef2-846e-021920020000",
@@ -247,7 +279,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
+        2400,
         0
       ],
       "id": "2e62f1c4-288f-4ef2-846e-022160020000",
@@ -281,7 +313,7 @@
       "main": [
         [
           {
-            "node": "Split Review Threads",
+            "node": "Read Sender Mailbox",
             "type": "main",
             "index": 0
           }
@@ -377,6 +409,17 @@
         [
           {
             "node": "Check Attachment Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sender Mailbox": {
+      "main": [
+        [
+          {
+            "node": "Split Review Threads",
             "type": "main",
             "index": 0
           }

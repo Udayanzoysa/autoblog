@@ -2,7 +2,7 @@
 
 ## Status
 
-**Implemented and verified locally.** The n8n workflows are ready to import, and Contabo publication is disabled by default. See [editorial automation setup and verification](../operations/editorial-automation.md) and [current project status](../changelog/current-status.md).
+**API, admin queue, and private n8n deployed.** OpenAI research, both Gmail deliveries, and a reviewer image reply passed live manual tests. An authorized reviewer approved the first draft for publication. The schedules and API publisher were disabled at the last server check. See [editorial automation setup and verification](../operations/editorial-automation.md) and [current project status](../changelog/current-status.md).
 
 | Step | Behavior |
 | --- | --- |

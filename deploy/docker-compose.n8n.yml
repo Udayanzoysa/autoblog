@@ -1,0 +1,45 @@
+name: walletbriefly-n8n
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.7
+    restart: unless-stopped
+    init: true
+    ports:
+      - '127.0.0.1:5678:5678'
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: '5678'
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: http://localhost:5678
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: Asia/Colombo
+      TZ: Asia/Colombo
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: 'true'
+      N8N_SSRF_PROTECTION_ENABLED: 'true'
+      N8N_SSRF_ALLOWED_HOSTNAMES: api
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_PERSONALIZATION_ENABLED: 'false'
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/workflows:ro
+    networks: [default, autoblog_internal]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})
+      interval: 20s
+      timeout: 5s
+      start_period: 60s
+      retries: 4
+
+networks:
+  autoblog_internal:
+    external: true
+    name: autoblog_internal
+
+volumes:
+  n8n_data:

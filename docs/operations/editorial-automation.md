@@ -13,7 +13,7 @@ WalletBriefly uses n8n to research and draft U.S. personal finance articles, del
 
 The draft workflow uses current web search results and compares candidate topics against the site's published and staged articles. Search Console data can contribute existing queries once connected. A draft includes a title, slug, excerpt, SEO title and description, an existing category, and at least two vetted HTTPS sources. Check that every substantive claim matches the source, that numbers have an as-of date and a jurisdiction, and that the introduction answers the reader's question. Edit the draft in [Editorial Queue](https://www.walletbriefly.com/admin/editorial) when needed.
 
-Delivery and attachment collection both run every five minutes. Each recipient receives a separate preview thread for the current revision. To supply a cover image, reply from the receiving address in that thread with one JPEG, PNG, or WebP attachment up to 5 MiB. The API checks the thread and sender, creates a new revision with a private image preview, and sends the revision back through both deliveries. The accepted image becomes the cover and social preview when the article publishes. Use the latest email for any further reply. Email replies supply images. Staff approve in Editorial Queue.
+Delivery and attachment collection both run every five minutes. Each recipient receives a separate preview thread for the current revision. To supply a cover image, reply directly to the original review message from the receiving address with one JPEG, PNG, or WebP attachment up to 5 MiB. The connected sender can also receive a review copy. For that copy, Gmail must identify the reply as sent from the connected mailbox, and the reply must reference the original message in the recorded thread. The API checks the thread and sender, creates a new revision with a private image preview, and sends the revision back through both deliveries. The accepted image becomes the cover and social preview when the article publishes. Use the latest review email for any further reply. Staff approve in Editorial Queue.
 
 Once the current revision has reached both recipients, an authorized reviewer can approve it for an open future slot. Changes clear existing approval. Missing approval leaves the slot empty. The API can recover a due publication within ten minutes. After that window, choose a future slot in the queue for the missed draft.
 
@@ -38,30 +38,26 @@ Expect a healthy database and HTTP 404 on the internal route at the public hostn
 
 ## Connect n8n
 
-Run self-hosted n8n on Contabo and attach the n8n execution container to the existing `autoblog_internal` Docker network. If n8n has separate worker containers, attach the workers as well. For a separate n8n Compose project, add the external network under `networks` and keep n8n's existing networks on the service. The workflow exports use `http://api:3001/api/v1` for site data and `/api/v1/internal/editorial` for private requests.
+The [n8n Compose file](../../deploy/docker-compose.n8n.yml) joins the existing `autoblog_internal` Docker network and binds the editor to `127.0.0.1:5678` on Contabo. The WalletBriefly instance runs from `/opt/walletbriefly-n8n`, with the Compose file and the `n8n/` workflow export directory side by side. Keep the `n8n_data` volume when rebuilding because it holds the workflow database and credential encryption settings.
 
-```yaml
-services:
-  n8n:
-    networks:
-      - default
-      - autoblog_internal
-networks:
-  autoblog_internal:
-    external: true
-    name: autoblog_internal
+From Windows, open an SSH tunnel before visiting the n8n editor. Keep the tunnel running while signing in and connecting provider credentials.
+
+```powershell
+ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:5678:127.0.0.1:5678 root@77.216.165.57
 ```
 
-Import [Editorial Drafts](../../deploy/n8n/editorial-drafts.json), [Editorial Review](../../deploy/n8n/editorial-review.json), and [Editorial Images](../../deploy/n8n/editorial-images.json) from the workflow menu. Set up the following credentials in n8n and select each credential in its HTTP Request nodes. [n8n workflow import](https://docs.n8n.io/build/manage-workflows/export-and-import.md)
+Open the [private n8n editor](http://localhost:5678) and complete the instance owner form if it appears. On Contabo, the three workflows and their internal API credential are already installed. On a fresh instance, import [Editorial Drafts](../../deploy/n8n/editorial-drafts.json), [Editorial Review](../../deploy/n8n/editorial-review.json), and [Editorial Images](../../deploy/n8n/editorial-images.json) from the workflow menu and keep them unpublished during setup. The workflow exports use `http://api:3001/api/v1` for site data and `/api/v1/internal/editorial` for private requests. [n8n workflow import](https://docs.n8n.io/build/manage-workflows/export-and-import.md)
 
 | Credential | Where to configure it |
 | --- | --- |
 | Internal Header Auth | Use `X-Editorial-Key` as the header name and the API's `EDITORIAL_WORKFLOW_KEY` as its value. Select it on the private WalletBriefly API requests. |
 | OpenAI Header Auth | Use `Authorization` and `Bearer <key>` on the OpenAI request in Editorial Drafts. The request uses `gpt-5-mini` and web search. |
-| Gmail OAuth2 | Use a dedicated sending mailbox with Gmail send and read access. The sending address needs to be separate from both recipients. Select the credential on Gmail requests in Editorial Review and Editorial Images. |
+| Gmail OAuth2 | Authorize the chosen sending mailbox with Gmail send and read access. The mailbox may also be a reviewer. Select the same credential on Gmail requests in Editorial Review and Editorial Images. |
 | Google OAuth2 | Optional. Give the authorized account access to `sc-domain:walletbriefly.com` and use the `https://www.googleapis.com/auth/webmasters.readonly` scope. Connect it and enable **Optional Search Console Queries** in Editorial Drafts. The node reads finalized U.S. Google web search data over 28 days. |
 
-For Google, enable the Gmail API and, if used, the Search Console API on the associated Cloud project. Register the exact OAuth redirect URL displayed in n8n and authorize the dedicated sending mailbox. `gmail.send` plus `gmail.readonly` covers sending and reading, and `gmail.modify` also grants both capabilities. [Gmail OAuth scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) · [Search Console authorization](https://developers.google.com/webmaster-tools/v1/how-tos/authorizing) · [n8n Google OAuth setup](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service)
+For Google, enable the Gmail API and, if used, the Search Console API on the associated Cloud project. Register the exact OAuth redirect URL displayed in n8n. With the SSH tunnel it is `http://localhost:5678/rest/oauth2-credential/callback`. Authorize the chosen sending mailbox through the browser that has the tunnel open. `gmail.send` plus `gmail.readonly` covers sending and reading, and `gmail.modify` also grants both capabilities. [Gmail OAuth scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) · [Search Console authorization](https://developers.google.com/webmaster-tools/v1/how-tos/authorizing) · [n8n Google OAuth setup](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service)
+
+The WalletBriefly Google OAuth app was in External Testing when the Gmail credential was connected. Its Gmail authorization can expire after seven days. If n8n reports an invalid refresh token, reconnect the sender account in the Gmail credential. [n8n Google OAuth setup](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service/)
 
 Keep workflow access limited to staff who operate the mailbox and API. Execution data can contain unpublished drafts, email content, and attachments. The exports disable saving successful, failed, and manual executions. For troubleshooting, watch a manual run or temporarily enable failure retention, then restore the default. [n8n workflow settings](https://docs.n8n.io/build/manage-workflows/configure-workflow-settings.md)
 

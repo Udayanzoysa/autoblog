@@ -2,6 +2,63 @@
 
 Append a new entry after every meaningful development session.
 
+## 2026-12-07 – Scheduled publishing preflight
+
+- Verified reviewer approval for revision 2 and its 08:00 slot on 2026-12-08 in Asia/Colombo. Both revised review deliveries and the saved cover were present. The public article URL returned 404 before the approved slot.
+- Contabo SSH timed out during activation while the public API reported a healthy database connection. The publisher and workflows were disabled at the last server check.
+
+## 2026-12-07 – First live cover image reply
+
+- Found a Gmail reply with a PNG explicitly marked as an attachment and also carrying a `Content-ID`. Updated the filter to distinguish file attachments by `Content-Disposition` and ignore the inline copy. Fixture checks preserved sender and thread verification, image size limits, and the one-file rule.
+- Reprocessed the existing reply. The API attached the cover once, advanced the draft to revision 2, and kept it private. Verified that the image loaded in Editorial Queue. Gmail accepted the two revised review emails, and WalletBriefly recorded both at 19:48 Asia/Colombo. Scheduled publishing remains disabled pending approval and the live scheduling test.
+
+## Gmail review delivery setup
+
+- Bound the saved Gmail OAuth2 credential to all five Gmail nodes in the two unpublished review workflows. Verified that the only two pending deliveries were for the first private draft and the configured reviewers.
+- The manual test stopped at **Read Sender Mailbox** with `Unable to sign without access token`. No email was sent or recorded. The n8n setup is ready for the owner to finish **Sign in with Google** using the dedicated sender. Scheduled publishing remains disabled.
+- Retested on 2026-12-06. The private queue contained the two expected review emails, and the same token error stopped the workflow before sending. Verified zero recorded deliveries and that scheduled publishing remains disabled.
+- On 2026-12-07, verified that the Google Auth Platform project listed two test users, including an address separate from the review inboxes. Contabo SSH timed out, so n8n Gmail authorization is still pending.
+- A later SSH retry connected to Contabo. Verified n8n readiness from the server, restored local forwarding on port 5678, and confirmed n8n returned HTTP 200 through the tunnel.
+- Updated both Gmail workflows so the selected sender can also receive a review copy. Checked that a reply from the sender mailbox must be sent in Gmail and reference the original review message, and verified that replies from the other reviewer still require Gmail sender authentication. Local fixtures passed and both changes were verified on Contabo. Gmail OAuth consent and the live send and reply tests remain pending.
+- n8n showed **Account connected** after Google sign-in. Ran only the sender profile node. Google returned HTTP 403 because the Gmail API is disabled in the WalletBriefly Cloud project, and Cloud Console displayed the **Enable** button. No review email was sent during the check.
+- After the Gmail API was enabled, verified the selected sender and ran the manual workflow for the two pending deliveries. Gmail accepted both messages and WalletBriefly recorded separate review threads at 19:31 Asia/Colombo on 2026-12-07. The draft remains `PENDING_REVIEW`, and scheduled publishing remains disabled. The next check is a real reviewer image reply.
+
+## 2026-12-05 – First private editorial draft
+
+- Confirmed that the new OpenAI API credits work. The first generated response failed citation validation because the inline URLs did not match the verified references. Updated the workflow to resolve numbered inline references against the returned verified URLs and preserve the two-distinct-source requirement.
+- Deployed the citation change to the unpublished Contabo workflow with its saved OpenAI credential intact. Tested the source mapping locally, then ran the real workflow. It staged a private pending-review draft about 0% APR balance transfers with five verified source links. The public API and article page both returned 404 for the draft, the sitemap excluded it, and the Editorial Queue link loaded. Gmail OAuth remains pending and scheduled publishing is disabled.
+
+## 2026-12-05 – OpenAI credential and first live request
+
+- Confirmed that the saved OpenAI Header Auth credential is bound to Research With OpenAI. The first test exposed an n8n syntax error in the nested HTTP body expression. Moved JSON serialization into Build Editorial Brief and verified the request with a local fixture before updating the unpublished live workflow with the credential binding intact.
+- The repaired workflow reached the OpenAI Responses endpoint. OpenAI returned HTTP 429 with no API credits remaining, so the workflow staged zero drafts. The publisher is disabled, and Gmail OAuth remains pending.
+
+## 2026-12-05 – n8n owner setup verified
+
+- Confirmed that the first-owner setup is complete. The instance contains the internal WalletBriefly credential. OpenAI and Gmail credentials still need to be connected before the first draft and review email test.
+
+## 2026-12-05 – n8n access check
+
+- The local n8n SSH tunnel closed after installation. Initial reconnection attempts to Contabo on TCP 22 timed out by IP and hostname, while the public WalletBriefly API stayed healthy. A later retry restored SSH. The n8n instance was healthy and its first-owner setup page returned HTTP 200 through the Windows tunnel. Owner setup remains pending.
+
+## 2026-12-05 – Private n8n installation
+
+- Deployed n8n 2.50.7 to Contabo as a separate Compose project. Verified that the n8n editor is bound to server loopback only and its first-owner form loads through the Windows SSH tunnel.
+- Imported all three editorial workflows as unpublished, attached the encrypted internal API credential to six nodes, and confirmed the n8n container gets HTTP 200 from the private editorial API.
+- Owner setup and the Gmail and OpenAI connections remain pending. WalletBriefly scheduled publishing remains disabled.
+
+## 2026-12-05 – Reviewer accounts and sign-in repair
+
+- Restored the prior API when reviewer provisioning exposed a sign-in regression. The scoped Gmail image JSON parser had suppressed normal JSON parsing. The fix explicitly registers the two JSON limits and the URL-encoded parser, with tests using the production HTTP configuration.
+- Released hotfix `915f27a` after the end-to-end suite and an isolated Contabo test passed. Verified the live API, the private route boundary, and the Vercel Editorial Queue.
+- Created both configured reviewer accounts as Bloggers and verified each account can sign in and open the queue through the live HTTPS API. Scheduled publishing remains disabled while n8n and the provider credentials are set up.
+
+## 2026-12-05 – Editorial API and admin release
+
+- Verified the Contabo database and uploads backup before the release. The first API startup failed because the server checkout had modes that blocked the non-root container user. Restored the previous image, recreated the checkout with readable source files, and verified the rebuilt image and migration on an isolated copy of the backup before retrying.
+- Released `3c2f747` to Contabo and Vercel. Checked the live migration, public API health, a 401 response on the admin API without sign-in, a 404 response on the private workflow path from the public internet, and a 200 response on that path with the server credential inside Contabo. Vercel returned 200 for the editorial queue, home page, admin sign-in, and sitemap.
+- Both requested review addresses are configured in the server allowlist. Neither has an active WalletBriefly staff account yet. n8n, Gmail, and OpenAI still need setup. `EDITORIAL_PUBLISH_ENABLED=false` remains in production.
+
 ## 2026-12-04 – WalletBriefly editorial automation
 
 - Added an n8n pipeline for U.S. personal finance drafts using current web research, existing site coverage, and optional Google Search Console queries. Draft generation runs at 05:00 and 17:00 Asia/Colombo. Reviewers choose the 08:00 or 20:00 publication slot.

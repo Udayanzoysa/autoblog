@@ -29,7 +29,7 @@
 
 ## Phase 2 — Deferred
 
-- [ ] Deploy and activate the [review-gated editorial workflow](../operations/editorial-automation.md). Verify real Gmail deliveries and replies, approve via the live queue, and verify both publication slots.
+- [ ] Activate the deployed [review-gated editorial workflow](../operations/editorial-automation.md) when Contabo SSH access returns, then verify both publication slots. Revision 2 has reviewer approval, and private draft generation, delivery, and the Gmail image reply have passed.
 - [ ] RSS ingestion module
 - [ ] Redis + BullMQ queue workers
 - [ ] S3 storage adapter
