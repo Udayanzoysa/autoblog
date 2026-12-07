@@ -2,7 +2,7 @@
 
 ## Status
 
-**API, admin queue, and private n8n deployed.** OpenAI research, both Gmail deliveries, and a reviewer image reply passed live manual tests. An authorized reviewer approved the first draft for publication. The schedules and API publisher were disabled at the last server check. See [editorial automation setup and verification](../operations/editorial-automation.md) and [current project status](../changelog/current-status.md).
+**Production schedules and publisher active.** OpenAI research, both Gmail deliveries, and a reviewer image reply passed live manual tests. The review email and image reply workflows have each completed a scheduled run. The first draft is approved for 08:00 on 2026-12-08 (Asia/Colombo). See [editorial automation setup and verification](../operations/editorial-automation.md) and [current project status](../changelog/current-status.md).
 
 | Step | Behavior |
 | --- | --- |

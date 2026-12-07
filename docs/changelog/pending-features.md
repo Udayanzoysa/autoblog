@@ -29,7 +29,7 @@
 
 ## Phase 2 — Deferred
 
-- [ ] Activate the deployed [review-gated editorial workflow](../operations/editorial-automation.md) when Contabo SSH access returns, then verify both publication slots. Revision 2 has reviewer approval, and private draft generation, delivery, and the Gmail image reply have passed.
+- [ ] Verify the first scheduled research run and a public article and sitemap entry for both [publication slots](../operations/editorial-automation.md). The production publisher and all three n8n schedules are active.
 - [ ] RSS ingestion module
 - [ ] Redis + BullMQ queue workers
 - [ ] S3 storage adapter

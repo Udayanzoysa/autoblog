@@ -2,10 +2,11 @@
 
 Append a new entry after every meaningful development session.
 
-## 2026-12-07 – Scheduled publishing preflight
+## 2026-12-07 – Scheduled publishing activated
 
 - Verified reviewer approval for revision 2 and its 08:00 slot on 2026-12-08 in Asia/Colombo. Both revised review deliveries and the saved cover were present. The public article URL returned 404 before the approved slot.
-- Contabo SSH timed out during activation while the public API reported a healthy database connection. The publisher and workflows were disabled at the last server check.
+- Contabo SSH timed out during preflight while the public API reported a healthy database connection. After SSH recovered, published all three n8n workflows and verified their trigger registrations. The review email and image reply workflows each recorded a successful scheduled execution at 22:05 Asia/Colombo.
+- Enabled the API publisher and recreated the API container. Verified that the API and database were healthy, the publisher still used two reviewers, and the first approved revision and slot were intact. The article URL still returned 404. The first scheduled research run and the live publication and sitemap checks remain pending.
 
 ## 2026-12-07 – First live cover image reply
 

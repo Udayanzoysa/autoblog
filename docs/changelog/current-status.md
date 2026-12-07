@@ -9,14 +9,14 @@ Reviewed against the working tree and production on **2026-12-07**.
 - Editorial draft, publish, and unpublish workflows, with rich text editing, media selection, and permanent redirects for renamed slugs.
 - Prisma migrations, demo seed, local media storage, and internal audit records for selected actions.
 - Conditional AdSense script and account metadata. The checked-in `ads.txt` asset has a placeholder publisher ID.
-- The WalletBriefly editorial API and admin queue are live on Contabo and Vercel. Both configured reviewers have active Blogger accounts with verified access to the Editorial Queue. [Editorial workflow](../workflows/ai-auto-posting.md)
-- n8n 2.50.7 is installed on Contabo and bound to loopback. The private API, OpenAI research, and Gmail delivery and attachment processing have passed live manual tests. The first draft's cover was saved and both reviewers received the revised draft. [n8n setup](../operations/editorial-automation.md#connect-n8n)
+- The WalletBriefly editorial API and admin queue are live on Contabo and Vercel. The production publisher is enabled for the 08:00 and 20:00 Asia/Colombo slots. An authorized reviewer must approve the current revision after both delivery records exist. [Editorial workflow](../workflows/ai-auto-posting.md)
+- All three n8n schedules are active on Contabo. Research runs at 05:00 and 17:00 Asia/Colombo. The email delivery and image reply workflows run every five minutes and have each recorded a successful scheduled execution. OpenAI research, live Gmail delivery, and a real image reply were verified before activation. [n8n setup](../operations/editorial-automation.md#connect-n8n)
 
 ## Open work
 
 - Public search. The `/search` page is a placeholder. The admin post list has its own search filter.
 - Configurable ad slots, app-managed backups, newsletter signup, and broader automated coverage.
-- The first draft was approved for 08:00 on 2026-12-08 (Asia/Colombo). It was still private on the last check. The publisher and all three n8n schedules were disabled at the last server check. Contabo SSH timed out during activation while the public API remained healthy. Activation and live verification of both slots are pending. [Editorial automation runbook](../operations/editorial-automation.md)
+- The first draft is approved for 08:00 on 2026-12-08 (Asia/Colombo) with a cover and two recorded deliveries for revision 2. The article URL returned 404 after activation and before the slot. Verification of a scheduled research run and a public article and sitemap entry for each publication slot is pending. [Editorial automation runbook](../operations/editorial-automation.md)
 - RSS ingestion and the deferred queue worker design.
 - Production S3 uploads. The adapter interface is present and the S3 adapter is a stub.
 
