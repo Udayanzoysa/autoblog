@@ -135,15 +135,22 @@ manual and AI posts (BR-AI-013).
 # sitemap.xml
 /                          priority: 1.0, changefreq: daily
 /category/{slug}           priority: 0.6, lastModified: category.updatedAt
-/blog/{slug}               priority: 0.8, lastModified: post.publishedAt
+/blog/{slug}               priority: 0.8, lastModified: post.updatedAt (falls back to post.publishedAt)
 # robots.txt
 User-agent: *
 Allow: /
-Disallow: /admin/
-Sitemap: https://autoblog.example.com/sitemap.xml
+Disallow: /admin
+Disallow: /search
+Sitemap: https://www.walletbriefly.com/sitemap.xml
 ```
 
 Only published posts appear (BR-001).
+
+### Bing, Yahoo, and ChatGPT Search
+
+Bingbot, Yahoo Slurp, and OpenAI's OAI-SearchBot each allow public pages and exclude the admin and internal search routes. Yahoo also uses Bing's crawl data. [Yahoo webmaster guidance](https://help.yahoo.com/kb/search/learn-meta-tags-robotstxt-slurp-sln2213.html) · [OpenAI crawler documentation](https://developers.openai.com/api/docs/bots)
+
+WalletBriefly serves its public IndexNow verification file from the root of the canonical `www` host. Use the filename without `.txt` as the IndexNow key. Submit new, materially updated, redirected, or removed canonical URLs through IndexNow. HTTP 200 confirms receipt and HTTP 202 indicates pending verification. Use the sitemap for discovery across the full site and Bing URL Inspection to check actual index status. [IndexNow protocol](https://www.indexnow.org/documentation) · [Bing URL submission](https://www.bing.com/webmasters/help/URL-Submission-62f2860b)
 
 ---
 

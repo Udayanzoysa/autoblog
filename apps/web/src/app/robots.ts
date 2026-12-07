@@ -1,14 +1,15 @@
 import type { MetadataRoute } from 'next';
 import { absoluteUrl } from '@/lib/seo';
 
+const privatePaths = ['/admin', '/search'];
+
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: '*',
+    rules: ['*', 'Bingbot', 'Slurp', 'OAI-SearchBot'].map((userAgent) => ({
+      userAgent,
       allow: '/',
-      // The admin portal and internal search stub must never be indexed.
-      disallow: ['/admin', '/search'],
-    },
+      disallow: privatePaths,
+    })),
     sitemap: absoluteUrl('/sitemap.xml'),
   };
 }
