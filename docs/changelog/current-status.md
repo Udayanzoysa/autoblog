@@ -1,6 +1,6 @@
 # Current Project Status
 
-Reviewed against the working tree and production on **2026-12-07**.
+Reviewed against the working tree and production on **2026-12-08**.
 
 ## Implemented
 
@@ -11,12 +11,13 @@ Reviewed against the working tree and production on **2026-12-07**.
 - Conditional AdSense script and account metadata. The checked-in `ads.txt` asset has a placeholder publisher ID.
 - The WalletBriefly editorial API and admin queue are live on Contabo and Vercel. The production publisher is enabled for the 08:00 and 20:00 Asia/Colombo slots. An authorized reviewer must approve the current revision after both delivery records exist. [Editorial workflow](../workflows/ai-auto-posting.md)
 - All three n8n schedules are active on Contabo. Research runs at 05:00 and 17:00 Asia/Colombo. The email delivery and image reply workflows run every five minutes and have each recorded a successful scheduled execution. OpenAI research, live Gmail delivery, and a real image reply were verified before activation. [n8n setup](../operations/editorial-automation.md#connect-n8n)
+- The WalletBriefly API, PostgreSQL, uploads, and n8n now run on Contabo at `84.247.138.71`. Porkbun points the API hostname to the new address. Production checks verified the homepage, sitemap, eight published articles and cover images, staff sign-in, and all three n8n schedules. [Vercel and Contabo deployment](../operations/vercel-contabo.md)
 
 ## Open work
 
 - Public search. The `/search` page is a placeholder. The admin post list has its own search filter.
 - Configurable ad slots, app-managed backups, newsletter signup, and broader automated coverage.
-- The first draft is approved for 08:00 on 2026-12-08 (Asia/Colombo) with a cover and two recorded deliveries for revision 2. The article URL returned 404 after activation and before the slot. Verification of a scheduled research run and a public article and sitemap entry for each publication slot is pending. [Editorial automation runbook](../operations/editorial-automation.md)
+- The first draft retained its approved 08:00 slot on 2026-12-08 (Asia/Colombo) after the VPS move. Verification of a scheduled research run and a public article and sitemap entry for each publication slot is pending. [Editorial automation runbook](../operations/editorial-automation.md)
 - RSS ingestion and the deferred queue worker design.
 - Production S3 uploads. The adapter interface is present and the S3 adapter is a stub.
 

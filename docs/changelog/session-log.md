@@ -2,6 +2,12 @@
 
 Append a new entry after every meaningful development session.
 
+## 2026-12-08 – Contabo backend cutover
+
+- Restored a verified PostgreSQL dump, uploads, and the n8n data volume on `84.247.138.71`. The API runs on a loopback port behind a dedicated Nginx virtual host. The existing Vercel frontend and canonical URLs continue to use the same hostnames.
+- Verified Porkbun and public DNS, production API health, admin sign-in, and eight article pages and covers. The approved 08:00 Asia/Colombo publication slot, all three n8n schedules, and existing credentials survived the move. Email and image workflows recorded a successful scheduled run on the new VPS.
+- The old WalletBriefly API and n8n are stopped. The old Caddy listener forwards cached requests to the new VPS during DNS propagation. The source backups are available if data needs to be recovered.
+
 ## 2026-12-07 – Scheduled publishing activated
 
 - Verified reviewer approval for revision 2 and its 08:00 slot on 2026-12-08 in Asia/Colombo. Both revised review deliveries and the saved cover were present. The public article URL returned 404 before the approved slot.

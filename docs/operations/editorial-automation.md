@@ -2,6 +2,8 @@
 
 WalletBriefly uses n8n to research and draft U.S. personal finance articles, deliver them to both reviewers, and collect image replies. The Contabo API stores drafts privately in PostgreSQL and publishes approved articles. Reviewers use the Vercel admin portal to check every revision and select the publication slot. Published articles use the public blog, categories, and sitemap already served by the site.
 
+Use the [article covers knowledge base](../KNOWLEDGE_BASE.md#article-images-and-ai-agent-handoff) to prepare an image, replace a published cover, or hand the workflow to a different drafting agent.
+
 ## Schedule and editorial review
 
 | Asia/Colombo | UTC | Action |
@@ -21,15 +23,14 @@ Once the current revision has reached both recipients, an authorized reviewer ca
 
 1. Back up the existing database and uploads before deploying the API update. Use isolated staging infrastructure and test reviewers for the first end-to-end run. [Backup and restore](./backup-and-restore.md)
 2. Add an independent random `EDITORIAL_WORKFLOW_KEY` to the Contabo `deploy/.env`. Generate it with `openssl rand -hex 32`. Set `EDITORIAL_REVIEWERS` to both reviewer addresses separated by commas. Give both addresses active staff accounts. Keep `EDITORIAL_PUBLISH_ENABLED=false` for setup. [Contabo environment template](../../deploy/.env.contabo.example)
-3. Release the API and Caddy configuration on Contabo and the updated admin to Vercel. The API applies the new database migration on startup. [WalletBriefly deployment](./vercel-contabo.md)
+3. Release the API on Contabo and the updated admin to Vercel. The API applies the database migration on startup. [WalletBriefly deployment](./vercel-contabo.md)
 
-From `/opt/autoblog` on Contabo, the following commands rebuild the API, recreate Caddy with the current bind-mounted configuration, and check the public boundary. Use the real production environment file already on the server.
+From `/opt/autoblog` on Contabo, rebuild the API and check that the shared Nginx host blocks the private editorial route. Use the production environment file already on the server.
 
 ```sh
-dc() { docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env "$@"; }
+dc() { docker compose -f deploy/docker-compose.contabo.yml -f deploy/docker-compose.contabo.nginx.yml --env-file deploy/.env "$@"; }
 dc config --quiet
 dc up -d --build --wait api
-dc up -d --no-deps --force-recreate --wait caddy
 curl -fsS https://api.walletbriefly.com/api/v1/health
 curl -sS -o /dev/null -w '%{http_code}\n' https://api.walletbriefly.com/api/v1/internal/editorial/pending-deliveries
 ```
@@ -43,7 +44,7 @@ The [n8n Compose file](../../deploy/docker-compose.n8n.yml) joins the existing `
 From Windows, open an SSH tunnel before visiting the n8n editor. Keep the tunnel running while signing in and connecting provider credentials.
 
 ```powershell
-ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:5678:127.0.0.1:5678 root@77.216.165.57
+ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:5678:127.0.0.1:5678 root@84.247.138.71
 ```
 
 Open the [private n8n editor](http://localhost:5678) and complete the instance owner form if it appears. On Contabo, the three workflows and their internal API credential are already installed. On a fresh instance, import [Editorial Drafts](../../deploy/n8n/editorial-drafts.json), [Editorial Review](../../deploy/n8n/editorial-review.json), and [Editorial Images](../../deploy/n8n/editorial-images.json) from the workflow menu and keep them unpublished during setup. The workflow exports use `http://api:3001/api/v1` for site data and `/api/v1/internal/editorial` for private requests. [n8n workflow import](https://docs.n8n.io/build/manage-workflows/export-and-import.md)

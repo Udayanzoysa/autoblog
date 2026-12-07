@@ -1,6 +1,6 @@
 # Developer and AI Handover
 
-AutoBlog is an npm-workspaces project with a Next.js public site and admin portal, a NestJS REST API, and a PostgreSQL database. WalletBriefly is the default brand. The current focus is the manual editorial platform.
+AutoBlog is an npm-workspaces project with a Next.js public site and admin portal, a NestJS REST API, and a PostgreSQL database. WalletBriefly is the public brand and supports manual and review-gated scheduled publishing.
 
 ## Where to begin
 
@@ -8,6 +8,7 @@ AutoBlog is an npm-workspaces project with a Next.js public site and admin porta
 2. Use the [implementation map](./current-implementation-state.md) to find the code for the workflow you need.
 3. Check [local setup](../development/local-setup.md) for service commands and clean checkout requirements.
 4. For frontend work, read the [web workspace guidance](../../apps/web/AGENTS.md).
+5. For article covers or a change to the drafting agent, read the [article images and AI agent handoff](../KNOWLEDGE_BASE.md#article-images-and-ai-agent-handoff).
 
 ## Implementation boundaries
 

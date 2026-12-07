@@ -10,6 +10,7 @@
 2. [Project-Wide Documentation Index](#2-project-wide-documentation-index)
 3. [System Architecture & Request Flows](#3-system-architecture--request-flows)
 4. [Application Modules, Routes & Business Rules](#4-application-modules-routes--business-rules)
+   - [Article images and AI agent handoff](#article-images-and-ai-agent-handoff)
 5. [Release Workflow: Git Push & Server Sync](#5-release-workflow-git-push--server-sync)
 6. [Server Operations Runbooks](#6-server-operations-runbooks)
 7. [Backup, Restore & Disaster Recovery](#7-backup-restore--disaster-recovery)
@@ -30,12 +31,12 @@
 | --- | --- | --- | --- |
 | **Public Website** | `https://www.walletbriefly.com` | **Vercel** (`apps/web`) | Apex `walletbriefly.com` 308-redirects to `www.walletbriefly.com` |
 | **Admin Portal** | `https://www.walletbriefly.com/admin` | **Vercel** (`apps/web`) | Staff login at `/admin/login`; RBAC (`SUPER_ADMIN`, `BLOGGER`) |
-| **REST API** | `https://api.walletbriefly.com/api/v1` | **Contabo VPS** (`77.216.165.57`) | Health endpoint: `/api/v1/health` |
-| **Uploaded Media** | `https://api.walletbriefly.com/uploads/*` | **Contabo VPS** (`77.216.165.57`) | Served directly by NestJS static assets from `autoblog_storage_data` |
-| **DNS Registrar** | `walletbriefly.com` | **Porkbun** | `api` A -> `77.216.165.57`; apex & `www` -> Vercel |
+| **REST API** | `https://api.walletbriefly.com/api/v1` | **Contabo VPS** (`84.247.138.71`) | Health endpoint: `/api/v1/health` |
+| **Uploaded Media** | `https://api.walletbriefly.com/uploads/*` | **Contabo VPS** (`84.247.138.71`) | Served by NestJS from `autoblog_storage_data` |
+| **DNS Registrar** | `walletbriefly.com` | **Porkbun** | `api` A → `84.247.138.71`, apex and `www` → Vercel |
 | **Git Repository** | `https://github.com/Udayanzoysa/autoblog.git` | **GitHub** (`main` branch) | Source of truth for both Vercel and `/opt/autoblog` on Contabo |
 
-### Contabo VPS Inventory (`77.216.165.57`)
+### Contabo VPS Inventory (`84.247.138.71`)
 
 | Property | Value |
 | --- | --- |
@@ -44,11 +45,11 @@
 | **Firewall (UFW)** | `OpenSSH` (22), `80/tcp`, `443/tcp` (IPv4 & IPv6) |
 | **Repo Checkout** | `/opt/autoblog` (Git clone tracking `origin/main`) |
 | **Server Secrets** | `/opt/autoblog/deploy/.env` (`chmod 600`, untracked by Git) |
-| **Active Compose File** | `deploy/docker-compose.contabo.yml` (extends `deploy/docker-compose.prod.yml`) |
-| **Active Caddyfile** | `deploy/Caddyfile.contabo` (auto-HTTPS for `api.walletbriefly.com`) |
+| **Active Compose Files** | `deploy/docker-compose.contabo.yml` and `deploy/docker-compose.contabo.nginx.yml` |
+| **Nginx site** | `/etc/nginx/conf.d/walletbriefly-api.conf` proxies to `127.0.0.1:3301` |
 | **Docker Network** | `autoblog_internal` (private bridge; Postgres is never exposed to the host) |
-| **Docker Volumes** | `autoblog_postgres_data`, `autoblog_storage_data`, `autoblog_backup_data`, `autoblog_caddy_data`, `autoblog_caddy_config` |
-| **Co-hosted Workloads** | `kadaima-api` (`127.0.0.1:4001`) and `kadaima-db` (`127.0.0.1:5433`) on `deploy_kadaima_net` — **completely isolated; never touch or prune their volumes/containers** |
+| **Docker Volumes** | `autoblog_postgres_data`, `autoblog_storage_data`, `autoblog_backup_data`, `walletbriefly-n8n_n8n_data` |
+| **Co-hosted workloads** | Use the `autoblog` and `walletbriefly-n8n` Compose projects for WalletBriefly operations. Validate shared Nginx before reloading it. |
 
 > [!NOTE]
 > A full-stack single-VPS Docker configuration (`deploy/docker-compose.prod.yml` + `deploy/Caddyfile`) is also maintained in the repository so the entire stack (including `autoblog-web`) can run on Contabo alone if ever needed.
@@ -94,7 +95,7 @@ Use this directory to jump to detailed reference files across `docs/`:
 ### Modules & End-to-End Workflows
 - **Implemented Modules**: [Authentication](./modules/authentication.md), [Users](./modules/users.md), [Blog Posts](./modules/blog-posts.md), [Categories](./modules/categories.md), [Media](./modules/media.md), [SEO](./modules/seo.md), [Public Website](./modules/public-website.md), [Admin Portal](./modules/admin.md), [Audit Logs](./modules/audit-logs.md)
 - **Planned / Phase 2 Modules**: [Search](./modules/search.md), [Advertisements](./modules/advertisements.md), [Backup Portal](./modules/backup.md), [AI Agent](./modules/ai-agent.md), [AI Auto-Posting](./modules/ai-auto-posting.md), [RSS Ingestion](./modules/rss-ingestion.md), [Content Quality](./modules/content-quality.md)
-- **Workflows**: [Public Reading](./workflows/public-reading.md), [Admin Login](./workflows/admin-login.md), [Post Creation](./workflows/post-creation.md), [Media Upload](./workflows/media-upload.md), [Database Backup](./workflows/database-backup.md), [AI Auto-Posting (Planned)](./workflows/ai-auto-posting.md)
+- **Workflows**: [Public Reading](./workflows/public-reading.md), [Admin Login](./workflows/admin-login.md), [Post Creation](./workflows/post-creation.md), [Media Upload](./workflows/media-upload.md), [Database Backup](./workflows/database-backup.md), [WalletBriefly editorial workflow](./workflows/ai-auto-posting.md)
 
 ### Operations, Requirements & Handover
 - [Vercel + Contabo Production Runbook](./operations/vercel-contabo.md) — Live split deployment guide
@@ -111,9 +112,9 @@ Use this directory to jump to detailed reference files across `docs/`:
 ```mermaid
 flowchart LR
   Reader["Reader / Staff Browser"] -->|"HTTPS"| Vercel["Vercel (www.walletbriefly.com)\nNext.js 16 App Router"]
-  Reader -->|"Admin API & /uploads/*"| Caddy["Contabo Caddy (:443)\napi.walletbriefly.com"]
-  Vercel -->|"SSR / Middleware fetch\nhttps://api.walletbriefly.com/api/v1"| Caddy
-  Caddy -->|"/api/v1/* & /uploads/*"| API["autoblog-api (NestJS :3001)"]
+  Reader -->|"Admin API & /uploads/*"| Nginx["Contabo Nginx (:443)\napi.walletbriefly.com"]
+  Vercel -->|"SSR / Middleware fetch\nhttps://api.walletbriefly.com/api/v1"| Nginx
+  Nginx -->|"127.0.0.1:3301"| API["autoblog-api (NestJS :3001)"]
   API --> PG[("autoblog-postgres\nPostgreSQL 16")]
   API --- Vol[("autoblog_storage_data\n/data/storage")]
 ```
@@ -129,7 +130,7 @@ flowchart LR
 3. **301 Slug Redirect Continuity (`apps/web/src/middleware.ts`)**
    - Requests to `/blog/:slug` and `/category/:slug` query `/api/v1/redirects`. Renamed slugs emit a true HTTP `301` redirect to preserve search rankings.
 4. **Proxy-Aware Rate Limiting (`apps/api/src/main.ts` & `app.module.ts`)**
-   - `TRUST_PROXY="loopback, uniquelocal"` lets Express extract real client IPs from `X-Forwarded-For` behind Caddy.
+   - `TRUST_PROXY="loopback, uniquelocal"` lets Express extract client IPs from `X-Forwarded-For` behind Nginx.
    - Global rate limit is `100 requests / 60s` per client IP.
 5. **Cross-Origin Media Delivery**
    - Helmet is configured with `crossOriginResourcePolicy: { policy: 'cross-origin' }` so `www.walletbriefly.com` and Next's `/_next/image` optimizer can load images from `api.walletbriefly.com/uploads/*`.
@@ -169,6 +170,30 @@ flowchart LR
 - **Media Referential Integrity**: Media used as a published post's featured image cannot be deleted until detached.
 - **HTML Sanitization**: All rich-text post HTML is sanitized server-side via `sanitize-html` before persistence.
 
+### Article images and AI agent handoff
+
+Plan one featured cover per article. Use a distinct image that depicts the article's main topic and reads clearly in a small card. Prefer a landscape crop near 16:10, around 1440 × 900 pixels, with the subject near the center. Use an optimized JPEG or WebP. Use original artwork, generated images, or images with publication rights. Keep small text, logos, and watermarks out of the cover. The December 8, 2026 refresh used eight distinct editorial still lifes and verified all eight live article covers and share previews.
+
+#### Add a cover to a scheduled draft
+
+1. Prepare the image before the reviewer approves the article. The current AI drafting workflow writes and researches the article. The reviewed cover comes from a Gmail attachment. The publisher can technically publish without one, so confirm the cover in the queue before approving an article that needs an image.
+2. Reply to the **latest review email** from the Gmail account that received it. Attach exactly one JPEG, PNG, or WebP up to **5 MiB** using the file attachment button. A pasted inline image or forwarded message does not set the cover. The image workflow polls every five minutes.
+3. Open the draft in [Editorial Queue](https://www.walletbriefly.com/admin/editorial) and verify the image preview. The API stores a private WebP, advances the revision, and clears any earlier approval and publication slot. Use the new review email for another replacement.
+4. After both reviewers receive the current revision, an authorized reviewer approves it for an available **8 a.m. or 8 p.m. Asia/Colombo** slot. When the article publishes, the publisher saves the approved image as its featured media. [Editorial automation runbook](./operations/editorial-automation.md#schedule-and-editorial-review)
+
+#### Replace a cover on a published article
+
+1. Open the article under Posts. Select or upload the replacement under **Featured image**, then click **Save**. For an authorized API update, upload the file to `POST /api/v1/admin/media` as multipart field `file`. Set only `featuredImageId` with `PUT /api/v1/admin/posts/:id`. [Admin API](./api/admin-api.md)
+2. Save the old featured media ID before a replacement, especially for a batch. Match each new image to the article slug and confirm the new file loads. Keep the old media available so you can restore the prior ID if needed.
+3. Check the canonical article and its listing card. Verify that the public API returns the expected `featuredImageUrl`, the image loads, and the article's Open Graph, Twitter, and Article structured data use that image. The featured image is the cover on the homepage and category cards and in the article header.
+
+#### If the drafting agent or image provider changes
+
+- Keep the new agent's output tied to the same editorial draft. Use the title and angle for an image brief that specifies the subject, framing, and crop. Keep the filename based on the article slug. For example, a debt payoff comparison can use two stacks of blocks with two unbranded credit cards on a neutral desk.
+- For a future automatic cover feature, generate the candidate before the first review email and stage it privately with the draft. Reuse the [existing image validation](../apps/api/src/editorial/editorial-image.ts). Tie retries to the same draft and revision, and keep subsequent Gmail replacements available.
+- Keep scheduled publishing behind the current revision's two delivery records and a staff approval. If generation fails for an article that needs an image, leave the draft in review and use the Gmail attachment path. A system-enforced cover requirement needs explicit API checks and tests for both approval and scheduled publication.
+- Before deploying a replacement agent, verify the flow in staging from a private draft through reviewer delivery, image replacement, reapproval, and scheduled publication. Check that a duplicate or stale reply leaves the current cover intact and that the approved cover appears on the published page. [Editorial workflow](./workflows/ai-auto-posting.md) · [Verification runbook](./operations/editorial-automation.md#check-before-activation)
+
 ---
 
 ## 5. Release Workflow: Git Push & Server Sync
@@ -193,17 +218,17 @@ flowchart TD
    ```
    - **Frontend (`apps/web`)**: Vercel detects the push to `main` and deploys `https://www.walletbriefly.com` automatically.
 
-2. **Sync the Contabo backend (`77.216.165.57`)** — choose either option:
+2. **Sync the Contabo backend (`84.247.138.71`)** — choose either option:
 
    - **Option A — From your Windows machine (one command)**:
      ```powershell
      ./scripts/deploy.ps1
      ```
-     This SSHes into `root@77.216.165.57`, syncs `/opt/autoblog` with `origin/main`, rebuilds `autoblog-api` if needed, runs `prisma migrate deploy`, waits for health checks, and preserves `/opt/autoblog/deploy/.env` and all Docker volumes.
+     This connects to `root@84.247.138.71`, syncs `/opt/autoblog` with `origin/main`, and uses the Nginx override. The API applies migrations and reports health when it can reach PostgreSQL.
 
    - **Option B — Directly on the server**:
      ```bash
-     ssh root@77.216.165.57
+     ssh root@84.247.138.71
      cd /opt/autoblog
      ./scripts/sync-server.sh
      ```
@@ -215,18 +240,18 @@ flowchart TD
 
 ## 6. Server Operations Runbooks
 
-### Quick Command Reference (on `77.216.165.57`)
+### Quick Command Reference (on `84.247.138.71`)
 
 ```bash
 cd /opt/autoblog
-alias dc='docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env'
+alias dc='docker compose -f deploy/docker-compose.contabo.yml -f deploy/docker-compose.contabo.nginx.yml --env-file deploy/.env'
 ```
 
 | Operation | Command |
 | --- | --- |
 | Check container health | `dc ps` |
 | Tail API logs | `dc logs -f --tail=100 api` |
-| Tail Caddy access/TLS logs | `dc logs -f --tail=100 caddy` |
+| Check Nginx TLS configuration | `sudo nginx -t` |
 | Check Git sync state | `git status && git log -n 3 --oneline` |
 | Sync latest `origin/main` & rebuild API | `./scripts/sync-server.sh` |
 | Restart API without rebuild | `dc restart api` |
@@ -234,10 +259,9 @@ alias dc='docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/
 | Run pending Prisma migrations manually | `dc exec api npx prisma migrate deploy` |
 | Open interactive PostgreSQL shell | `dc exec postgres psql -U autoblog -d autoblog` |
 | Inspect Docker disk usage | `docker system df` |
-| Prune unused build cache & dangling images | `docker image prune -f && docker builder prune -f` |
 
 > [!CAUTION]
-> **Never run `docker system prune --volumes` or `docker compose down -v`** on `77.216.165.57`. Doing so destroys PostgreSQL data, uploaded media, or the co-hosted `kadaima` volumes.
+> Use the named WalletBriefly containers when diagnosing storage on the shared VPS. Keep PostgreSQL, uploads, and n8n volumes during a restart or rebuild.
 
 ### Production Environment Variables (`/opt/autoblog/deploy/.env`)
 
@@ -246,7 +270,7 @@ Stored exclusively on the server (`chmod 600`):
 | Variable | Production Value / Purpose |
 | --- | --- |
 | `FRONTEND_URL` | `https://www.walletbriefly.com` (configures API `CORS_ORIGIN`) |
-| `API_HOST` | `api.walletbriefly.com` (Caddy TLS hostname & `STORAGE_PUBLIC_URL` host) |
+| `API_HOST` | `api.walletbriefly.com` (`STORAGE_PUBLIC_URL` hostname) |
 | `PUBLIC_URL` | `https://www.walletbriefly.com` (shared Compose interpolation) |
 | `POSTGRES_USER` / `POSTGRES_DB` | `autoblog` |
 | `POSTGRES_PASSWORD` | Strong random hex secret (server-only) |
@@ -267,7 +291,7 @@ Stored exclusively on the server (`chmod 600`):
 ### Manual On-Demand Backup (Run before risky changes)
 
 ```bash
-ssh root@77.216.165.57
+ssh root@84.247.138.71
 mkdir -p /root/backups
 cd /opt/autoblog
 
@@ -285,7 +309,7 @@ docker run --rm \
 
 ### Automated Nightly Database Backup (Cron)
 
-Add via `crontab -e` on `77.216.165.57` (`mkdir -p /root/backups` first):
+Configure this PostgreSQL backup on `84.247.138.71` if a scheduled backup is needed. Create `/root/backups` first.
 
 ```cron
 0 3 * * * cd /opt/autoblog && docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env exec -T postgres pg_dump -U autoblog -Fc autoblog > /root/backups/autoblog-$(date +\%F).dump && find /root/backups -name 'autoblog-*.dump' -mtime +14 -delete
@@ -313,7 +337,7 @@ docker run --rm \
 ## 8. Incident Playbooks & Troubleshooting FAQ
 
 ### Playbook 1: `api.walletbriefly.com` returns 502 Bad Gateway or Timeouts
-1. SSH in: `ssh root@77.216.165.57` and `cd /opt/autoblog`.
+1. Run `ssh root@84.247.138.71` and `cd /opt/autoblog`.
 2. Check container states: `docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env ps`.
 3. Inspect API logs: `docker logs --tail 100 autoblog-api`.
    - **Failed migration?** Fix schema/migration issue or restore pre-deploy DB dump.
@@ -324,7 +348,7 @@ docker run --rm \
 2. Check `/opt/autoblog/deploy/.env` on the VPS: `FRONTEND_URL` must equal `https://www.walletbriefly.com` (no trailing slash).
 3. Recreate API container if `.env` changed:
    ```bash
-   docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env up -d api
+   docker compose -f deploy/docker-compose.contabo.yml -f deploy/docker-compose.contabo.nginx.yml --env-file deploy/.env up -d api
    ```
 
 ### Playbook 3: Uploaded Images Fail to Load or `/_next/image` Returns 400
@@ -348,17 +372,17 @@ docker run --rm \
 
 ### Playbook 5: Rolling Back a Bad Backend Release
 ```bash
-ssh root@77.216.165.57
+ssh root@84.247.138.71
 cd /opt/autoblog
 git log --oneline -n 5
 git checkout <last-good-commit-sha>
-docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env up -d --build --wait
+docker compose -f deploy/docker-compose.contabo.yml -f deploy/docker-compose.contabo.nginx.yml --env-file deploy/.env up -d --build --wait postgres api
 ```
 *(Remember to return to `main` via `./scripts/sync-server.sh` once a fix is pushed.)*
 
 ### Playbook 6: Emergency Fallback to Single-VPS Hosting (Without Vercel)
-If you ever want Contabo (`77.216.165.57`) to serve both the Next.js website and the API directly:
-1. Point your domain's `A` record to `77.216.165.57`.
+To serve both the Next.js website and the API directly from a dedicated Contabo VPS, reserve a host with ports 80 and 443 available for Caddy.
+1. Point the domain's `A` record to that VPS.
 2. Update `/opt/autoblog/deploy/.env` (`PUBLIC_URL=https://www.walletbriefly.com`, `SITE_ADDRESS=www.walletbriefly.com`).
 3. Run:
    ```bash

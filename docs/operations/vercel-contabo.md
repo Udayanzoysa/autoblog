@@ -21,32 +21,35 @@ Add both `walletbriefly.com` and `www.walletbriefly.com` in **Settings → Domai
 
 ## 2. Point the API hostname to Contabo
 
-Porkbun holds the frontend and API records for the domain. When configuring a new cutover, start with the API record, then switch the apex and `www` once the API is ready. Replace any conflicting parking records for those names and retain email and verification records. [Porkbun DNS editor](https://kb.porkbun.com/article/68-what-is-dns-and-how-do-i-edit-it)
+Porkbun holds the frontend and API records. During a backend migration, stage and test the replacement before updating the `api` A record. Keep the apex and `www` on their Vercel records. [Porkbun DNS editor](https://kb.porkbun.com/article/68-what-is-dns-and-how-do-i-edit-it)
 
 | Porkbun host | Type | Value |
 | --- | --- | --- |
-| `api` | A | `77.216.165.57`, the existing AutoBlog VPS |
+| `api` | A | `84.247.138.71`, the WalletBriefly VPS |
 | Blank for the apex | A or the record type shown by Vercel | Exact value provided by the Vercel project |
 | `www` | CNAME | Exact value provided by the Vercel project |
 
-Caddy provisions TLS for `api.walletbriefly.com` once DNS is in place and the server is reachable over ports 80 and 443. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+The shared Contabo host terminates TLS in Nginx. The dedicated virtual host lives at `/etc/nginx/conf.d/walletbriefly-api.conf` and routes public API and media requests to `127.0.0.1:3301`. The private editorial API is reachable by n8n on the Docker bridge.
+
+Certbot renews the `walletbriefly-api` certificate using the ACME webroot at `/var/www/walletbriefly-acme`. Nginx serves the certificate from `/etc/letsencrypt/live/walletbriefly-api/`. To check renewal for this domain, run `certbot renew --cert-name walletbriefly-api --dry-run`. The deploy hook validates Nginx before reloading it.
 
 ## 3. Switch the existing Contabo stack
 
-Copy [the Contabo Compose file](../../deploy/docker-compose.contabo.yml) and [Caddyfile](../../deploy/Caddyfile.contabo) into `/opt/autoblog/deploy/` on the VPS. They reuse the existing `autoblog` project, Postgres data volume, uploads volume, and Caddy certificate volumes.
+Use [the Contabo Compose file](../../deploy/docker-compose.contabo.yml) with [the Nginx override](../../deploy/docker-compose.contabo.nginx.yml) in `/opt/autoblog`. The override makes the API available to Nginx on loopback. Both deployment scripts select it when the dedicated Nginx virtual host is present.
 
 Back up the database and uploads using the [existing server backup commands](./server-deployment-guide.md#backups). Keep the current server `deploy/.env`, including its Postgres and JWT values. Set `FRONTEND_URL=https://www.walletbriefly.com` so that API requests from the current Vercel origin pass CORS. [The template](../../deploy/.env.contabo.example) is for a fresh server.
 
-Once `api.walletbriefly.com` resolves to Contabo, run these commands on the VPS.
+On the shared Contabo VPS, run these commands.
 
 ```sh
 cd /opt/autoblog
-docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env config --quiet
-docker compose -f deploy/docker-compose.contabo.yml --env-file deploy/.env up -d --wait
+dc() { docker compose -f deploy/docker-compose.contabo.yml -f deploy/docker-compose.contabo.nginx.yml --env-file deploy/.env "$@"; }
+dc config --quiet
+dc up -d --wait postgres api
 curl -fsS https://api.walletbriefly.com/api/v1/health
 ```
 
-This uses the existing API image. Add `--build` when deploying updated API source. The API runs migrations on startup. Preserve the old web container during cutover for rollback. The new Caddy routes only the API and uploads, so the old direct-IP frontend will stop serving traffic after this step. Keep the existing database and skip the demo seed.
+This uses the existing API image. Add `--build` when deploying updated API source. The API runs migrations on startup. Before a VPS cutover, take a PostgreSQL dump and an uploads backup. Preserve the n8n data volume and runtime configuration together so its SQLite database and encrypted credentials can be restored. Pause the source n8n before starting it on the destination. [Editorial automation](./editorial-automation.md)
 
 ## 4. Update saved media URLs
 

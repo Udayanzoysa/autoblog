@@ -1,0 +1,8 @@
+# Use with docker-compose.contabo.yml on hosts where Nginx terminates TLS.
+services:
+  api:
+    ports:
+      - "127.0.0.1:3301:3001"
+
+  caddy:
+    profiles: [standalone-proxy]
