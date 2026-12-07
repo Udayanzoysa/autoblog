@@ -8,6 +8,8 @@ export class PostCategorySummaryDto {
 
 export class PostAuthorSummaryDto {
   name!: string;
+  jobTitle?: string;
+  employer?: { name: string; description: string };
 }
 
 /**

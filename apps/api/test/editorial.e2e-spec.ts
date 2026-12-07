@@ -245,12 +245,22 @@ describeWithTestDatabase('Editorial workflow (isolated PostgreSQL)', () => {
     expect(publicPost).toMatchObject({
       data: {
         title: 'A reviewed emergency fund guide',
-        author: { name: 'WalletBriefly Editorial Team' },
+        author: {
+          name: 'Nadeesh De Zoysa',
+          jobTitle: 'Senior Account',
+          employer: {
+            name: 'Techwing Cloud',
+            description: 'Software solutions company',
+          },
+        },
         metaTitle: fields.metaTitle,
       },
     });
     expect(publicPost.data.featuredImageUrl).toContain('.webp');
     expect(publicPost.data.content).toContain('<h2>Sources</h2>');
+    expect(
+      await prisma.blogPost.findUnique({ where: { slug: fields.slug } }),
+    ).toMatchObject({ authorId: reviewer.id });
     expect(
       await prisma.mediaAsset.count({ where: { uploadedById: reviewer.id } }),
     ).toBe(1);
@@ -259,5 +269,32 @@ describeWithTestDatabase('Editorial workflow (isolated PostgreSQL)', () => {
     expect(
       await prisma.editorialDraft.findUnique({ where: { id: other } }),
     ).toMatchObject({ status: 'MISSED' });
+  });
+
+  it.each([
+    ['old-admin', 'Supe Admin', 'Nadeesh De Zoysa'],
+    ['default-admin', 'Super Admin', 'Nadeesh De Zoysa'],
+    ['staff', 'Staff Writer', 'Staff Writer'],
+  ])('returns the correct public byline for %s', async (label, name, byline) => {
+    const slug = `manual-author-${runId}-${label}`;
+    const author = await prisma.user.create({
+      data: { email: `${slug}@example.com`, name, passwordHash: 'unused' },
+    });
+    await prisma.blogPost.create({
+      data: {
+        slug,
+        title: 'Manual article byline',
+        excerpt: 'An article with a manual author.',
+        content: '<p>Article text</p>',
+        authorId: author.id,
+        status: 'PUBLISHED',
+        publishedAt: new Date(),
+      },
+    });
+
+    const response = await request(app.getHttpServer())
+      .get(`/api/v1/posts/${slug}`)
+      .expect(200);
+    expect(response.body).toMatchObject({ data: { author: { name: byline } } });
   });
 });

@@ -12,6 +12,8 @@
 | Approve | An authorized reviewer checks the latest draft in Editorial Queue and reserves an available 08:00 or 20:00 Asia/Colombo slot after both sends are recorded. |
 | Publish | The API publishes at most one approved article per slot. It creates the public article with its cover image, categories, SEO metadata, and sources. Website feeds and the sitemap use the normal public data path. |
 
+Scheduled editorial posts and articles with a generic admin byline are publicly credited to Nadeesh De Zoysa, Senior Account at Techwing Cloud. The approving reviewer's account is recorded internally on scheduled posts.
+
 ### Historical Phase 2 design
 
 The following proposal documents the earlier BullMQ design. Use the steps above and the deployment runbook for the current implementation.

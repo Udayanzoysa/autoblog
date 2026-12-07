@@ -43,6 +43,15 @@ type PostWithRelations = Prisma.BlogPostGetPayload<{
 }>;
 
 const SLUG_MAX_LENGTH = 500;
+const DEFAULT_ARTICLE_AUTHOR = {
+  name: 'Nadeesh De Zoysa',
+  jobTitle: 'Senior Account',
+  employer: {
+    name: 'Techwing Cloud',
+    description: 'Software solutions company',
+  },
+};
+const ADMIN_PLACEHOLDER_BYLINES = new Set(['supe admin', 'super admin']);
 
 @Injectable()
 export class BlogPostsService {
@@ -403,6 +412,10 @@ export class BlogPostsService {
   }
 
   private toPublicSummary(post: PostWithRelations): PublicPostSummaryDto {
+    const usesDefaultByline =
+      Boolean(post.editorialDraft) ||
+      ADMIN_PLACEHOLDER_BYLINES.has(post.author.name.trim().toLowerCase());
+
     return {
       id: post.id,
       title: post.title,
@@ -410,9 +423,9 @@ export class BlogPostsService {
       excerpt: post.excerpt,
       featuredImageUrl: post.featuredImage?.url ?? null,
       categories: this.toCategorySummaries(post),
-      author: {
-        name: post.editorialDraft ? 'WalletBriefly Editorial Team' : post.author.name,
-      },
+      author: usesDefaultByline
+        ? DEFAULT_ARTICLE_AUTHOR
+        : { name: post.author.name },
       publishedAt: post.publishedAt,
       updatedAt: post.updatedAt,
     };

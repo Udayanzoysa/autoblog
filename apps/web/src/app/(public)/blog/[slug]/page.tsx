@@ -67,7 +67,14 @@ function articleSchema(
         '@type': 'Article',
         headline: post.metaTitle?.trim() || post.title,
         description: post.metaDescription?.trim() || post.excerpt,
-        author: { '@type': 'Person', name: post.author.name },
+        author: {
+          '@type': 'Person',
+          name: post.author.name,
+          jobTitle: post.author.jobTitle,
+          worksFor: post.author.employer
+            ? { '@type': 'Organization', ...post.author.employer }
+            : undefined,
+        },
         publisher: {
           '@type': 'Organization',
           '@id': `${siteUrl}/#organization`,
@@ -227,6 +234,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 {post.author.name}
                 {post.publishedAt &&
                   ` · ${formatPublishedDate(post.publishedAt)}`}
+                {post.author.jobTitle && (
+                  <span className="mt-0.5 block text-xs">
+                    {post.author.jobTitle}
+                    {post.author.employer && ` at ${post.author.employer.name}`}
+                  </span>
+                )}
               </span>
             </div>
           </header>

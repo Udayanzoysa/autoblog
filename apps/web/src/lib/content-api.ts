@@ -70,7 +70,11 @@ export interface PostSummary {
   excerpt: string;
   featuredImageUrl: string | null;
   categories: CategorySummary[];
-  author: { name: string };
+  author: {
+    name: string;
+    jobTitle?: string;
+    employer?: { name: string; description: string };
+  };
   publishedAt: string | null;
   updatedAt?: string;
 }
