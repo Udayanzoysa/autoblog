@@ -364,6 +364,7 @@ export interface SiteSettings {
   showTrendingTags: boolean;
   showPartnerCard: boolean;
   showTrendingPosts: boolean;
+  restrictSouthAsia: boolean;
   updatedAt: string;
 }
 

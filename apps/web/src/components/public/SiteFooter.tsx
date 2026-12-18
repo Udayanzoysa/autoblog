@@ -90,6 +90,14 @@ export function SiteFooter({
             </li>
             <li>
               <Link
+                href="/cookie-policy"
+                className="inline-flex min-h-11 items-center transition hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              >
+                Cookie Policy
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/terms"
                 className="inline-flex min-h-11 items-center transition hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >

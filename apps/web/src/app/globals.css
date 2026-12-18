@@ -61,19 +61,21 @@ body {
   --accent: var(--admin-accent);
   --accent-text: var(--admin-accent);
   --on-accent: #0a0b10;
+  --blog-panel: color-mix(in srgb, var(--surface) 82%, var(--text) 8%, var(--bg));
+  --blog-rule: color-mix(in srgb, var(--text) 23%, var(--bg));
   background: var(--bg);
   color: var(--text);
 }
 
 html[data-appearance="light"] .public-site {
-  --bg: #f4f4f7;
+  --bg: #fafaf7;
   --surface: #ffffff;
-  --text: #18181b;
-  /* ~4.6:1 on #f4f4f7 — passes AA for body/UI text */
-  --muted: #52525b;
+  --text: #19231e;
+  --muted: #4c5952;
   --accent: var(--admin-accent);
   /* Darken accent for links/labels on light surfaces */
-  --accent-text: color-mix(in srgb, var(--admin-accent) 42%, #1e1b4b 58%);
+  --accent-text: color-mix(in srgb, var(--admin-accent) 32%, #183b2e);
+  --blog-panel: #edf1ed;
   --on-accent: #0a0b10;
 }
 

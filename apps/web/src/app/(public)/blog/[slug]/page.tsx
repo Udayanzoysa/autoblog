@@ -244,11 +244,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             </div>
           </header>
 
-          {/* Sanitized by the API before storage (NFR-SEC-006). */}
+          {/* The API sanitizes stored HTML and strips image loading attributes. */}
           <div
             id="article-body"
             className="article-content max-w-3xl"
-            dangerouslySetInnerHTML={{ __html: post.content }}
+            dangerouslySetInnerHTML={{
+              __html: post.content.replace(/<img(?=[\s/>])/gi, '<img loading="lazy" decoding="async"'),
+            }}
           />
 
           <aside

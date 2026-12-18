@@ -154,17 +154,17 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
   return result.data;
 });
 
-export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
+export const getPostBySlug = cache(async (slug: string): Promise<PostDetail | null> => {
   const result = await getJson<{ data: PostDetail }>(
     `/posts/${encodeURIComponent(slug)}`,
   );
   return result?.data ?? null;
-}
+});
 
-export async function getCategories(): Promise<Category[]> {
+export const getCategories = cache(async (): Promise<Category[]> => {
   const result = await getJson<{ data: Category[] }>('/categories');
   return result?.data ?? [];
-}
+});
 
 export async function getCategoryBySlug(
   slug: string,

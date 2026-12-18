@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MediaPicker } from '@/components/admin/MediaPicker';
 import { useAuth } from '@/components/admin/AuthProvider';
 import {
@@ -144,6 +144,7 @@ export default function AdminSettingsPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<SettingsTab>('branding');
   const [form, setForm] = useState<FormState | null>(null);
+  const savedRestriction = useRef(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingSlot, setUploadingSlot] = useState<'logo' | 'favicon' | 'og' | null>(null);
@@ -159,6 +160,7 @@ export default function AdminSettingsPage() {
     getAdminSettings()
       .then((settings) => {
         if (cancelled) return;
+        savedRestriction.current = settings.restrictSouthAsia ?? false;
         setForm(toForm(settings));
         setTagsText(settings.trendingTags.join(', '));
         setSocialText(
@@ -303,7 +305,11 @@ export default function AdminSettingsPage() {
         showTrendingTags: form.showTrendingTags,
         showPartnerCard: form.showPartnerCard,
         showTrendingPosts: form.showTrendingPosts,
+        ...(form.restrictSouthAsia !== savedRestriction.current
+          ? { restrictSouthAsia: form.restrictSouthAsia }
+          : {}),
       });
+      savedRestriction.current = updated.restrictSouthAsia ?? false;
       setForm(toForm(updated));
       setTagsText(updated.trendingTags.join(', '));
       setSocialText(
@@ -361,7 +367,7 @@ export default function AdminSettingsPage() {
       {saved && (
         <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
           <span>
-            <strong>Saved!</strong> Your branding, theme colors, and meta tags are now live on the public blog.
+            <strong>Saved!</strong> Your site settings have been updated.
           </span>
           <a
             href="/"
@@ -654,6 +660,19 @@ export default function AdminSettingsPage() {
                 fallbackDescription={form.tagline}
                 previewPath="/"
               />
+
+              <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <Toggle
+                  label="Restrict public blog access from South Asia"
+                  checked={form.restrictSouthAsia}
+                  onChange={(checked) => patch('restrictSouthAsia', checked)}
+                />
+                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Applies on Vercel to Afghanistan, Bangladesh, Bhutan, India, Maldives,
+                  Nepal, Pakistan and Sri Lanka. Visitors in the United States and
+                  United Kingdom retain access.
+                </p>
+              </div>
 
               <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
                 <MediaField
@@ -1011,6 +1030,7 @@ function toForm(settings: SiteSettings): FormState {
     showTrendingTags: settings.showTrendingTags,
     showPartnerCard: settings.showPartnerCard,
     showTrendingPosts: settings.showTrendingPosts,
+    restrictSouthAsia: settings.restrictSouthAsia ?? false,
   };
 }
 

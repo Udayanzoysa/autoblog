@@ -95,6 +95,8 @@ export class SiteSettingsService {
       data.showPartnerCard = dto.showPartnerCard;
     if (dto.showTrendingPosts !== undefined)
       data.showTrendingPosts = dto.showTrendingPosts;
+    if (dto.restrictSouthAsia !== undefined)
+      data.restrictSouthAsia = dto.restrictSouthAsia;
 
     if (dto.metaTitle !== undefined) data.metaTitle = dto.metaTitle;
     if (dto.metaDescription !== undefined)
@@ -179,6 +181,7 @@ export class SiteSettingsService {
       showTrendingTags: row.showTrendingTags,
       showPartnerCard: row.showPartnerCard,
       showTrendingPosts: row.showTrendingPosts,
+      restrictSouthAsia: row.restrictSouthAsia,
       updatedAt: row.updatedAt,
     };
   }

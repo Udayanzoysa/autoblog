@@ -39,5 +39,6 @@ export class SiteSettingsResponseDto {
   showTrendingTags!: boolean;
   showPartnerCard!: boolean;
   showTrendingPosts!: boolean;
+  restrictSouthAsia!: boolean;
   updatedAt!: Date;
 }

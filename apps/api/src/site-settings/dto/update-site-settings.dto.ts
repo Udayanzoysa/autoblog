@@ -177,4 +177,8 @@ export class UpdateSiteSettingsDto {
   @IsOptional()
   @IsBoolean()
   showTrendingPosts?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  restrictSouthAsia?: boolean;
 }

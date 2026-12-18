@@ -27,7 +27,10 @@ Create local files from the [root template](../../.env.example) and [API templat
 | `NEXT_PUBLIC_API_URL` | Browser API URL, default `http://localhost:3001/api/v1`. |
 | `NEXT_PUBLIC_SITE_URL` | Site origin used by canonical metadata and the sitemap, default `http://localhost:3000`. |
 | `API_INTERNAL_URL` | Optional server-to-server API URL. Compose uses `http://api:3001/api/v1`. |
-| `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | Optional. Enables the AdSense script and account metadata. Update the publisher entry in [the static ads.txt file](../../apps/web/public/ads.txt) separately. |
+| `NEXT_PUBLIC_ADSENSE_CLIENT_ID` | Optional AdSense publisher ID. Emits account metadata and supplies the publisher ID when the script is enabled. Keep [ads.txt](../../apps/web/public/ads.txt) in sync. |
+| `ADSENSE_EU_MESSAGE_PUBLISHED` | Set to `1` after publishing the European regulations message in AdSense Privacy & messaging for the domain with the decline option enabled. The ad script is otherwise disabled. |
 | `CONTACT_EMAIL` | Optional public inbox displayed on the Contact page. Set it to a real address that accepts reader and partnership inquiries. |
+
+Manage the South Asia restriction in **Admin → Settings → SEO & Meta Tags**. It starts off, applies to public blog routes on Vercel, and replaces `BLOG_RESTRICTED_COUNTRIES`. The Next.js server reads the setting only for requests from the eight affected countries. If the settings API is unreachable, the check allows the request.
 
 The production web image receives `NEXT_PUBLIC_*` values at build time. Rebuild the web image when they change. See [server deployment](../operations/server-deployment-guide.md).

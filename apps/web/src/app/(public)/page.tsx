@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FeaturedHero } from '@/components/public/FeaturedHero';
 import { Pagination } from '@/components/public/Pagination';
 import { PostCard } from '@/components/public/PostCard';
 import { Sidebar } from '@/components/public/Sidebar';
 import {
+  getCategories,
   getPosts,
   getSettings,
   parsePageNumber,
@@ -74,69 +76,67 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const currentPage = parsePageNumber(page);
   if (currentPage === null) notFound();
 
-  const [settings, { data: posts, meta }] = await Promise.all([
+  const [settings, { data: posts, meta }, categories] = await Promise.all([
     getSettings(),
     getPosts(currentPage),
+    getCategories(),
   ]);
   if (currentPage > Math.max(1, meta.totalPages)) notFound();
 
   const featured = currentPage === 1 ? posts[0] : undefined;
-  const gridPosts = currentPage === 1 ? posts.slice(1) : posts;
-  const trendingPosts = posts.filter((post) => post.id !== featured?.id);
+  const gridPosts = featured ? posts.slice(1) : posts;
+  const publishedCategories = categories.filter((category) => category.publishedPostCount > 0);
   const FeedHeading = featured ? 'h2' : 'h1';
 
   return (
-    <main id="main-content">
+    <main id="main-content" className="mx-auto w-full max-w-[77rem] space-y-10 px-4 py-6 sm:space-y-16 sm:px-6 sm:py-14">
       {currentPage === 1 && <HomeJsonLd settings={settings} />}
       {featured && <FeaturedHero post={featured} settings={settings} />}
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        {posts.length === 0 ? (
-          <div className="rounded-[1rem] border border-dashed border-[color-mix(in_srgb,var(--text)_20%,transparent)] px-6 py-16 text-center">
-            <h1 className="text-2xl font-semibold text-[var(--text)]">Latest articles</h1>
-            <p className="mt-3 text-sm text-[var(--muted)]">
-              No articles have been published yet. Check back soon.
-            </p>
+      {currentPage === 1 && publishedCategories.length > 0 && (
+        <section id="categories" className="scroll-mt-24" aria-labelledby="categories-heading">
+          <h2 id="categories-heading" className="mb-5 text-2xl font-bold tracking-tight">
+            Browse by category
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {publishedCategories.map((category) => (
+              <li key={category.id} className="min-w-0">
+                <Link
+                  href={`/category/${category.slug}`}
+                  className="flex h-full flex-col justify-between gap-3 rounded-lg border border-[var(--blog-rule)] bg-[var(--blog-panel)] p-4 transition hover:border-[var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <span className="leading-snug font-semibold wrap-break-word">{category.name}</span>
+                  <span className="flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
+                    {category.publishedPostCount} {category.publishedPostCount === 1 ? 'article' : 'articles'}
+                    <span className="text-base text-[var(--accent-text)]" aria-hidden>↗</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section id="articles" className="scroll-mt-24" aria-labelledby="latest-heading">
+        <FeedHeading id="latest-heading" className="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">
+          {currentPage === 1 ? 'Latest articles' : `Latest articles – Page ${currentPage}`}
+        </FeedHeading>
+        {gridPosts.length > 0 ? (
+          <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-12">
+            {gridPosts.map((post, index) => (
+              <PostCard key={post.id} post={post} heading={featured ? 'h3' : 'h2'} priority={!featured && index === 0} />
+            ))}
           </div>
         ) : (
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
-            <section aria-labelledby="latest-heading">
-              <div className="mb-8">
-                <FeedHeading
-                  id="latest-heading"
-                  className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--text)]"
-                >
-                  {currentPage === 1 ? 'Latest articles' : `Latest articles – Page ${currentPage}`}
-                </FeedHeading>
-              </div>
-
-              {gridPosts.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">
-                  You&apos;re viewing the featured article above.
-                </p>
-              ) : (
-                <div className="grid gap-6 sm:grid-cols-2">
-                  {gridPosts.map((post, index) => (
-                    <PostCard
-                      key={post.id}
-                      post={post}
-                      priority={!featured && index === 0}
-                    />
-                  ))}
-                </div>
-              )}
-
-              <Pagination
-                page={meta.page}
-                totalPages={meta.totalPages}
-                basePath="/"
-              />
-            </section>
-
-            <Sidebar settings={settings} trendingPosts={trendingPosts} />
-          </div>
+          <p className="border-t border-[var(--blog-rule)] pt-5 text-[var(--muted)]">
+            {featured ? 'More articles will appear here as they’re published.' : 'No articles have been published yet.'}
+          </p>
         )}
-      </div>
+
+        <Pagination page={meta.page} totalPages={meta.totalPages} basePath="/" />
+      </section>
+
+      <Sidebar settings={settings} trendingPosts={gridPosts} layout="row" />
     </main>
   );
 }

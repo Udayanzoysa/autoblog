@@ -19,7 +19,7 @@ async function getAllPublishedPosts(): Promise<PostSummary[]> {
   return posts;
 }
 
-const STATIC_TRUST_PATHS = ['/about', '/contact', '/privacy-policy', '/terms'];
+const STATIC_TRUST_PATHS = ['/about', '/contact', '/privacy-policy', '/cookie-policy', '/terms'];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, categories] = await Promise.all([

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Pagination } from '@/components/public/Pagination';
 import { PostCard } from '@/components/public/PostCard';
@@ -114,18 +115,21 @@ export default async function CategoryPage({
   return (
     <main
       id="main-content"
-      className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14"
+      className="mx-auto w-full max-w-[77rem] space-y-10 px-4 py-10 sm:px-6 sm:py-14"
     >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(schema) }}
       />
 
-      <header className="mb-10 max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-text)]">
-          Category
-        </p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[var(--text)]">
+      <header className="max-w-2xl">
+        <Link
+          href="/#articles"
+          className="inline-block py-2 text-sm font-semibold text-[var(--accent-text)] underline-offset-4 hover:underline focus-visible:outline-2"
+        >
+          ← All articles
+        </Link>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight wrap-break-word sm:text-5xl">
           {category.name}
         </h1>
         {category.description && (
@@ -133,29 +137,27 @@ export default async function CategoryPage({
         )}
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <section>
-          {posts.data.length === 0 ? (
-            <p className="rounded-[1rem] border border-dashed border-[color-mix(in_srgb,var(--text)_20%,transparent)] px-6 py-16 text-center text-sm text-[var(--muted)]">
-              Nothing published in this category yet.
-            </p>
-          ) : (
-            <div className="grid gap-6 sm:grid-cols-2">
-              {posts.data.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          )}
+      <section aria-label={`${category.name} articles`}>
+        {posts.data.length === 0 ? (
+          <p className="border-t border-[var(--blog-rule)] pt-5 text-[var(--muted)]">
+            Nothing published in this category yet.
+          </p>
+        ) : (
+          <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-12">
+            {posts.data.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+        )}
 
-          <Pagination
-            page={posts.meta.page}
-            totalPages={posts.meta.totalPages}
-            basePath={`/category/${category.slug}`}
-          />
-        </section>
+        <Pagination
+          page={posts.meta.page}
+          totalPages={posts.meta.totalPages}
+          basePath={`/category/${category.slug}`}
+        />
+      </section>
 
-        <Sidebar settings={settings} trendingPosts={latest.data} />
-      </div>
+      <Sidebar settings={settings} trendingPosts={latest.data} layout="row" />
     </main>
   );
 }

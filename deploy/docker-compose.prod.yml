@@ -76,6 +76,7 @@ services:
     environment:
       # Server-side rendering talks to the API over the private network.
       API_INTERNAL_URL: http://api:3001/api/v1
+      ADSENSE_EU_MESSAGE_PUBLISHED: ${ADSENSE_EU_MESSAGE_PUBLISHED:-}
     networks: [internal]
 
   caddy:

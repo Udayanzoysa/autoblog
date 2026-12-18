@@ -264,6 +264,7 @@ model SiteSettings {
   showTrendingTags  Boolean @default(true) @map("show_trending_tags")
   showPartnerCard   Boolean @default(true) @map("show_partner_card")
   showTrendingPosts Boolean @default(true) @map("show_trending_posts")
+  restrictSouthAsia Boolean @default(false) @map("restrict_south_asia")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

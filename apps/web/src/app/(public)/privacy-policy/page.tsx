@@ -6,7 +6,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
   return buildPageMetadata({
     title: 'Privacy Policy',
-    description: `Privacy Policy for ${settings.siteName}, including cookie usage, Google AdSense DoubleClick DART cookies, analytics, and your data privacy rights.`,
+    description: `How ${settings.siteName} handles visitor information, advertising and privacy choices.`,
     path: '/privacy-policy',
     siteName: settings.siteName,
   });
@@ -53,7 +53,7 @@ export default async function PrivacyPolicyPage() {
           </li>
         </ul>
 
-        <h2>2. Google AdSense &amp; DoubleClick DART Cookie</h2>
+        <h2>2. Google AdSense</h2>
         <p>
           We may use third-party advertising companies, including{' '}
           <strong>Google AdSense</strong>, to serve ads when you visit our
@@ -61,14 +61,13 @@ export default async function PrivacyPolicyPage() {
         </p>
         <ul>
           <li>
-            Third-party vendors, including Google, use cookies (such as the
-            DoubleClick DART cookie) to serve ads based on a user&apos;s prior
-            visits to this website or other websites on the internet.
+            When advertising is enabled, Google and its advertising partners
+            may use cookies and related technologies to deliver and measure
+            ads, and to personalize ads where the applicable permissions allow.
           </li>
           <li>
-            Google&apos;s use of advertising cookies enables it and its partners
-            to serve ads to our users based on their visit to our site and/or
-            other sites on the Internet.
+            For site-specific choices, use the consent message or the privacy
+            and cookie settings link shown by Google where available.
           </li>
           <li>
             Users may opt out of personalized advertising by visiting{' '}
@@ -91,13 +90,11 @@ export default async function PrivacyPolicyPage() {
           </li>
         </ul>
 
-        <h2>3. Cookies and Web Beacons</h2>
+        <h2>3. Cookies and browser storage</h2>
         <p>
-          {settings.siteName} uses cookies to store visitor preferences (such as
-          dark or light display mode) and to optimize user experience by
-          customizing our web page content based on visitors&apos; browser type
-          or other information. You can choose to disable cookies through your
-          individual browser options.
+          We store the light or dark display choice in your browser&apos;s local
+          storage. See our <a href="/cookie-policy">Cookie Policy</a> for details
+          about browser storage, advertising and changing your choices.
         </p>
 
         <h2>4. GDPR &amp; CCPA Privacy Rights</h2>

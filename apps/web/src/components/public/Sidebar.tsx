@@ -5,14 +5,18 @@ import { buttonClasses } from '@/lib/site-theme';
 export function Sidebar({
   settings,
   trendingPosts = [],
+  layout = 'sidebar',
 }: {
   settings: SiteSettings;
   trendingPosts?: PostSummary[];
+  layout?: 'sidebar' | 'row';
 }) {
   return (
     <aside
-      className="space-y-6 content-visibility-auto lg:sticky lg:top-24 lg:self-start"
-      aria-label="Site sidebar"
+      className={layout === 'row'
+        ? 'grid gap-5 border-t border-[var(--blog-rule)] pt-8 empty:hidden sm:grid-cols-2 lg:grid-cols-4'
+        : 'space-y-6 content-visibility-auto lg:sticky lg:top-24 lg:self-start'}
+      aria-label="More from the site"
     >
       {settings.showNewsletter && (
         <section className="rounded-[1rem] bg-[var(--surface)] p-5 shadow-[0_0_0_1px_color-mix(in_srgb,var(--text)_6%,transparent)]">

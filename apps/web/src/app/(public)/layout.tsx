@@ -8,6 +8,8 @@ import { getCategories, getSettings } from '@/lib/content-api';
 import { settingsToCssVars } from '@/lib/site-theme';
 
 const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim();
+// The Google tag also displays the published Privacy & messaging consent flow.
+const ADSENSE_ENABLED = process.env.ADSENSE_EU_MESSAGE_PUBLISHED === '1';
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -72,7 +74,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
           <link rel="dns-prefetch" href={apiOrigin} />
         </>
       )}
-      {ADSENSE_CLIENT_ID && (
+      {ADSENSE_CLIENT_ID && ADSENSE_ENABLED && (
         <Script
           id="adsense-init"
           async

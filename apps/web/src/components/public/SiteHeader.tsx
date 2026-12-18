@@ -21,10 +21,10 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[color-mix(in_srgb,var(--text)_10%,transparent)] bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[77rem] items-center gap-4 px-4 py-3 sm:px-6">
         <Link
           href="/"
-          className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:text-2xl"
+          className="min-w-0 text-xl font-bold tracking-tight text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:text-2xl"
           onClick={() => setOpen(false)}
         >
           {settings.logoUrl ? (
@@ -40,19 +40,18 @@ export function SiteHeader({
           )}
         </Link>
 
-        <nav
-          className="ml-2 hidden items-center gap-5 text-sm md:flex"
-          aria-label="Categories"
-        >
-          {navCategories.slice(0, 6).map((category) => (
+        <nav className="ml-4 hidden items-center gap-5 text-sm font-medium md:flex" aria-label="Blog">
+          <Link className="py-3 underline-offset-4 hover:underline focus-visible:outline-2" href="/#articles">
+            Articles
+          </Link>
+          {navCategories.length > 0 && (
             <Link
-              key={category.id}
-              href={`/category/${category.slug}`}
-              className="inline-flex min-h-11 items-center text-[var(--muted)] transition hover:text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              href="/#categories"
+              className="py-3 underline-offset-4 hover:underline focus-visible:outline-2"
             >
-              {category.name}
+              Categories
             </Link>
-          ))}
+          )}
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
@@ -109,6 +108,9 @@ export function SiteHeader({
             />
           </form>
           <nav className="flex flex-col gap-3 text-sm" aria-label="Mobile categories">
+            <Link href="/#articles" className="rounded-md py-1 font-semibold" onClick={() => setOpen(false)}>
+              Articles
+            </Link>
             {navCategories.map((category) => (
               <Link
                 key={category.id}

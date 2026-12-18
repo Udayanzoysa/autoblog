@@ -1,14 +1,5 @@
 import Link from 'next/link';
-import {
-  formatPublishedDate,
-  type PostSummary,
-  type SiteSettings,
-} from '@/lib/content-api';
-import {
-  authorInitials,
-  estimateReadTimeMinutes,
-  formatReadTime,
-} from '@/lib/read-time';
+import { type PostSummary, type SiteSettings } from '@/lib/content-api';
 import { buttonClasses } from '@/lib/site-theme';
 import { OptimizedImage } from './OptimizedImage';
 
@@ -19,78 +10,53 @@ export function FeaturedHero({
   post: PostSummary;
   settings: SiteSettings;
 }) {
-  const category = post.categories[0];
-  const readTime = formatReadTime(estimateReadTimeMinutes(post.excerpt));
-
   return (
     <section
-      className="relative overflow-hidden border-b border-[color-mix(in_srgb,var(--text)_10%,transparent)]"
+      className={`grid items-center gap-5 md:gap-8 lg:gap-14 ${post.featuredImageUrl ? 'md:grid-cols-2' : ''}`}
       aria-labelledby="featured-heading"
     >
-      <div className="absolute inset-0">
-        {post.featuredImageUrl ? (
-          <OptimizedImage
-            src={post.featuredImageUrl}
-            alt={post.title}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-            quality={60}
-          />
-        ) : (
-          <div className="h-full w-full bg-[radial-gradient(circle_at_20%_20%,color-mix(in_srgb,var(--accent)_35%,transparent),transparent_45%),radial-gradient(circle_at_80%_0%,color-mix(in_srgb,var(--accent)_18%,transparent),transparent_40%),var(--bg)]" />
-        )}
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--bg)_94%,transparent)_0%,color-mix(in_srgb,var(--bg)_70%,transparent)_55%,color-mix(in_srgb,var(--bg)_40%,transparent)_100%)]" />
-      </div>
-
-      <div className="relative mx-auto flex min-h-[min(58vh,480px)] w-full max-w-6xl flex-col justify-end px-4 py-12 sm:px-6 sm:py-16">
-        <div className="max-w-xl">
-          <div className="mb-4 flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.16em] text-[var(--accent-text)]">
-            {category && <span>{category.name}</span>}
-            <span className="text-[var(--muted)]" aria-hidden>
-              ·
-            </span>
-            <span className="normal-case tracking-normal text-[var(--muted)]">
-              {readTime}
-            </span>
-          </div>
-
-          <h1
-            id="featured-heading"
-            className="text-3xl font-semibold leading-tight tracking-tight text-[var(--text)] sm:text-5xl"
-          >
-            {post.title}
-          </h1>
-
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+      <div className="min-w-0">
+        <p className="mb-3 text-sm font-semibold text-[var(--accent-text)] md:mb-4">Featured article</p>
+        <h1
+          id="featured-heading"
+          className="max-w-3xl text-[clamp(1.85rem,7.5vw,2.5rem)] leading-[1.08] font-bold tracking-tight text-balance wrap-break-word sm:text-[2.5rem] lg:text-[3.5rem]"
+        >
+          {post.title}
+        </h1>
+        {post.excerpt && (
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-pretty text-[var(--muted)] md:mt-5 md:text-lg">
             {post.excerpt}
           </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link
-              href={`/blog/${post.slug}`}
-              className={`${buttonClasses(settings.buttonStyle)} rounded-[var(--button-radius)]`}
-            >
-              Read article
-            </Link>
-
-            <div className="flex items-center gap-3 text-sm text-[var(--muted)]">
-              <span
-                className="inline-flex size-9 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] text-xs font-semibold text-[var(--accent-text)]"
-                aria-hidden
-              >
-                {authorInitials(post.author.name)}
-              </span>
-              <span>
-                {post.author.name}
-                {post.publishedAt &&
-                  ` · ${formatPublishedDate(post.publishedAt)}`}
-              </span>
-            </div>
-          </div>
+        )}
+        <div className="mt-5 flex flex-wrap gap-3 md:mt-7">
+          <Link
+            href={`/blog/${post.slug}`}
+            className={`${buttonClasses(settings.buttonStyle)} min-h-11 rounded-full px-5`}
+          >
+            Read article <span className="ml-2" aria-hidden>→</span>
+          </Link>
+          <Link
+            href="#articles"
+            className="inline-flex min-h-11 items-center rounded-full border border-[var(--blog-rule)] px-5 text-sm font-semibold transition hover:bg-[var(--blog-panel)] focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Browse articles
+          </Link>
         </div>
       </div>
+
+      {post.featuredImageUrl && (
+        <div className="relative -order-1 aspect-[3/2] overflow-hidden rounded-lg bg-[var(--blog-panel)] md:order-0">
+          <OptimizedImage
+            src={post.featuredImageUrl}
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1232px) 564px, (min-width: 1024px) calc((100vw - 6.5rem) / 2), (min-width: 768px) calc((100vw - 5rem) / 2), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
+            className="object-cover"
+            quality={70}
+          />
+        </div>
+      )}
     </section>
   );
 }
